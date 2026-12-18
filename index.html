@@ -1,0 +1,76 @@
+<!doctype html><html lang="de"><head><meta charset=utf8><meta name=viewport content="width=device-width,initial-scale=1,viewport-fit=cover"><style>:root{color-scheme:light;box-sizing:border-box;padding-top:env(safe-area-inset-top,0px);padding-bottom:env(safe-area-inset-bottom,0px)}html{scroll-padding-top:env(safe-area-inset-top,0px)}body{margin:0;padding:0;font:14px -apple-system,BlinkMacSystemFont,sans-serif;background:#fff;color:#000}img{max-width:100%}[hidden]:not([hidden=until-found i]){display:none!important}</style><title>La Piazza</title><meta name="claude:search" content="Kleines Restaurant-Spiel für die Wartezeit aufs Essen: Du bedienst als Kellner Gäste auf einer italienischen Piazza, nimmst Bestellungen per Handy auf, servierst und kassierst. Bunte Comic-Welt mit Tischen, Smileys für die Geduld und einer Spardose für Ausbauten. Ein Kellner- und Zeitmanagement-Spiel."></head><body>
+<meta name="theme-color" content="#1F4A36">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="La Piazza">
+<link rel="stylesheet" href="css/spiel.css">
+<style>html,body{background:#1F4A36;overscroll-behavior:none}</style>
+<canvas id="welt"></canvas>
+
+<div id="hud" hidden>
+  <div id="aufgaben" class="hud-links-oben"></div>
+  <div class="hud-mitte-oben"><div class="uhrbox"><span id="tageszeit" class="tz-tag"></span><b id="wochentag"></b><b id="uhr"></b><span id="zeitraffer" hidden>»</span></div></div>
+  <div class="hud-rechts-oben"><div id="hudMuenzen" class="pille"></div><div id="hudSterne" class="pille"></div><button id="hudPause" class="rund rot" aria-label="Pause"><img src="assets/piazza/ui/pause.webp" alt=""></button></div>
+  <div id="warnung" hidden></div>
+  <div id="joystick" role="img" aria-label="Joystick: ziehen zum Laufen"><i></i></div>
+  <div class="hud-rechts-unten"><div id="tablett"></div><button id="hudHandy" class="gross-knopf" aria-label="Handy"><img src="assets/piazza/ui/handy.webp" alt=""><span>Handy</span></button></div>
+</div>
+<div id="bons" hidden></div>
+<div id="warm" hidden></div>
+<div id="toasts" aria-live="polite"></div>
+<div id="nonna" hidden></div>
+<div id="handy" hidden></div>
+<div id="tablet" hidden></div>
+<div id="dialog" class="overlay" hidden></div>
+<div id="kochen" class="overlay" hidden></div>
+<div id="geste" class="overlay" hidden></div>
+<div id="menue" hidden></div>
+<div id="fenster" class="overlay" hidden></div>
+<div id="laden"><img src="assets/piazza/ui/logo.webp" alt="La Piazza"><div class="ladebalken"><i id="ladeBalken"></i></div><p>Der Ofen heizt vor …</p></div>
+
+<script src="restaurant/restaurant.js"></script>
+<script src="restaurant/bereiche/cafe.js"></script>
+<script src="restaurant/bereiche/nebenraum.js"></script>
+<script src="restaurant/bereiche/durchgang_neben.js"></script>
+<script src="restaurant/bereiche/piazza.js"></script>
+<script src="restaurant/bereiche/garten_winter.js"></script>
+<script src="restaurant/bereiche/garten_sommer.js"></script>
+<script src="restaurant/bereiche/umgebung.js"></script>
+<script src="restaurant/bereiche/og.js"></script>
+<script src="restaurant/bereiche/og_kueche.js"></script>
+<script src="restaurant/bereiche/cafe_kueche.js"></script>
+<script src="restaurant/bereiche/deko.js"></script>
+<script src="restaurant/spiel/menu.js"></script>
+<script src="restaurant/spiel/gaeste.js"></script>
+<script src="restaurant/spiel/besondere.js"></script>
+<script src="restaurant/spiel/schwierigkeit.js"></script>
+<script src="restaurant/spiel/laden.js"></script>
+<script src="restaurant/spiel/loehne.js"></script>
+<script src="restaurant/spiel/personal.js"></script>
+<script src="restaurant/spiel/werbung.js"></script>
+<script src="restaurant/spiel/ereignisse.js"></script>
+<script src="restaurant/spiel/aufgaben.js"></script>
+<script src="restaurant/spiel/schicht.js"></script>
+<script src="restaurant/spiel/lauf.js"></script>
+<script src="restaurant/spiel/fig3d.js"></script>
+<script src="js/sim_grund.js"></script>
+<script src="js/sim_welt.js"></script>
+<script src="js/sim_gaeste.js"></script>
+<script src="js/sim_service.js"></script>
+<script src="js/sim_kueche.js"></script>
+<script src="js/sim_kochen.js"></script>
+<script src="js/sim_herd.js"></script>
+<script src="js/sim_karriere.js"></script>
+<script src="js/sim_wirtschaft.js"></script>
+<script src="js/sim_manager.js"></script>
+<script src="js/sim_handy.js"></script>
+<script src="js/sim_tag.js"></script>
+<script src="js/sim_hud.js"></script>
+<script src="js/sim_main.js"></script>
+<script src="js/sim_moebel.js"></script>
+<script src="js/sim_besondere.js"></script>
+<script src="js/sim_schicht.js"></script>
+<script src="js/sim_menu.js"></script>
+
+</body></html>

@@ -1,0 +1,2 @@
+// Automatisch aus dem Grundriss gebaut (tools/karten-bauen.py). Koordinaten in Plan-Pixeln 680 x 960.
+KARTE('og', {"name": "Obergeschoss", "boden": "boden_piazza", "poly": [[700, 560], [896, 560], [896, 820], [700, 820]], "waende": [[700, 560, 896, 560, 4], [896, 560, 896, 820, 4], [700, 820, 896, 820, 4], [700, 560, 700, 820, 4]], "treppe": {"ab": [873, 752], "ziel": [470, 700]}, "treppen": [[882, 728, 12, 47]]});

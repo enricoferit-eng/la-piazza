@@ -1,0 +1,2 @@
+// Automatisch aus dem Grundriss gebaut (tools/karten-bauen.py). Koordinaten in Plan-Pixeln 680 x 960.
+KARTE('umgebung', {"gehweg": [20, 822, 640, 26], "strasse": [20, 848, 640, 52], "gasse": [20, 4, 400, 34], "eingang": [305, 804, 40, 12], "unbekannt": [440, 395, 120, 155], "tueren": [[275, 186, 40, 26], [275, 548, 40, 24], [462, 188, 76, 24], [305, 804, 40, 12], [102, 30, 36, 14]], "strassenpunkt": [325, 860], "gassenpunkt": [120, 12]});
