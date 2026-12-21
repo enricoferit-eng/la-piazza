@@ -19,8 +19,9 @@ const HUD = {
       $('.uhrbox').classList.toggle('endspurt', r <= SCHICHT.endspurt);
     }
     const st = T.stats.sterne, schnitt = st.length ? st.reduce((a, b) => a + b, 0) / st.length : 0;
-    $('#hudMuenzen').innerHTML = IMG('ui/muenze') + '<span>' + (T.schicht ? geld(T.stats.umsatz + T.stats.trinkgeld) : T.rolle === 'manager' ? geld(T.K.konto + T.stats.umsatz - T.stats.ware) : geld(T.K.muenzen + Math.round(T.stats.trinkgeldMeins * (T.rolle === 'koch' ? 0.3 : T.alter === 'mini' ? 1 : 0.7)))) + '</span>';
-    $('#hudSterne').innerHTML = IMG('ui/stern') + '<span>' + (st.length ? schnitt.toFixed(1).replace('.', ',') : '–') + '</span>';
+    // B-016: Symbol einmal anlegen, nur die Zahl bei Änderung neu schreiben
+    hudZahl('#hudMuenzen', 'ui/muenze', (T.schicht ? geld(T.stats.umsatz + T.stats.trinkgeld) : T.rolle === 'manager' ? geld(T.K.konto + T.stats.umsatz - T.stats.ware) : geld(T.K.muenzen + Math.round(T.stats.trinkgeldMeins * (T.rolle === 'koch' ? 0.3 : T.alter === 'mini' ? 1 : 0.7)))));
+    hudZahl('#hudSterne', 'ui/stern', (st.length ? schnitt.toFixed(1).replace('.', ',') : '–'));
     const kueche = spielerKueche(), koche = kueche && kocheIch();
     // Aufgaben: 3 Chips, darunter „+N weitere“ zum Aufklappen. Chips bleiben an ihrem Platz, neue kommen ans Ende,
     // „zu … bringen“ (Essen auf dem Tablett) steht immer vorn. Neu gezeichnet wird nur, wenn sich etwas ändert.
@@ -29,26 +30,34 @@ const HUD = {
       const karte = new Map();
       for (const o of alle) { const basis = o.typ + ':' + (o.g ? o.g.id : o.t ? o.t.id : o.f ? o.f.id : o.ausgabe || o.theke || '') + (o.typ === 'nachfragen' ? ':' + o.icon : ''); let s = basis, n = 1; while (karte.has(s)) s = basis + '#' + (++n); karte.set(s, o); }
       let reihe = (this.aufgReihe || []).filter(s => karte.has(s));
-      for (const s of karte.keys()) if (!reihe.includes(s)) { if (karte.get(s).typ === 'servieren') { let i = 0; while (i < reihe.length && karte.get(reihe[i]).typ === 'servieren') i++; reihe.splice(i, 0, s); } else reihe.push(s); }
+      const ruhig = performance.now() - (this.letzterTipp || -1e9) < 600;   // B-024: neue Chips erst 600 ms nach dem letzten Tippen
+      for (const s of karte.keys()) if (!reihe.includes(s) && !ruhig) { if (karte.get(s).typ === 'servieren') { let i = 0; while (i < reihe.length && karte.get(reihe[i]).typ === 'servieren') i++; reihe.splice(i, 0, s); } else reihe.push(s); }
+      { const i = reihe.findIndex(s => karte.get(s).typ === 'abholen'); if (i > 1) reihe.splice(1, 0, reihe.splice(i, 1)[0]); }   // B-024: „… fertig an der Durchreiche“ immer unter den ersten zwei
       this.aufgReihe = reihe; this.aufgKarte = karte;
-      const leer = T.rolle === 'koch' ? (meineBons(KU.kuechen[T.kueche]).length ? 'Neue Bons! Geh in die Küche.' : 'Warte auf Bestellungen.') : T.zeitraffer > 1 ? 'Dein Bereich hat gerade zu.' : T.schicht && !(T.schichtGruppen || []).length ? 'Gleich kommen die ersten Gäste …' : 'Alles erledigt.';
-      const chip = s => { const o = karte.get(s); return `<button data-a="${esc(s)}">${IMG('ui/' + o.icon)}<span>${esc(o.text)}</span></button>`; };
-      if (reihe.length <= 3) this.aufgAuf = false;
-      const sig = reihe.map(s => s + '|' + karte.get(s).text).join('/') + '|' + leer + '|' + !!this.aufgAuf;
+      const leer = T.rolle === 'koch' ? (meineBons(KU.kuechen[T.kueche]).length ? 'Neue Bons! Geh in die Küche.' : 'Warte auf Bestellungen.') : T.zeitraffer > 1 ? 'Dein Bereich hat gerade zu.' : T.schicht && !(T.schichtGruppen || []).length ? 'Gleich kommen die ersten Gäste …'
+        : T.gruppen.some(g => ['kommt', 'zumTisch', 'liest'].includes(g.zustand)) ? 'Die Gäste lesen die Karte …' : T.gruppen.some(g => g.zustand === 'isst') ? 'Die Gäste essen gerade.' : 'Gerade nichts zu tun.';   // B-030
+      const chip = s => { const o = karte.get(s); return `<button data-a="${esc(s)}">${IMG(o.bild || 'ui/' + o.icon)}<span>${esc(o.text)}</span></button>`; };
+      const vorn = innerHeight <= 520 && innerWidth > innerHeight ? 2 : 3;   // B-032: im Querformat nur 2 Chips sichtbar
+      if (reihe.length <= vorn) this.aufgAuf = false;
+      const sig = reihe.map(s => s + '|' + karte.get(s).text).join('/') + '|' + leer + '|' + !!this.aufgAuf + vorn;
       if (sig !== this.aufgSig || !$('#aufgaben').childElementCount) {
         this.aufgSig = sig;
-        $('#aufgaben').innerHTML = reihe.length ? reihe.slice(0, 3).map(chip).join('') + (reihe.length > 3 ? `<button class="aufg-mehr" data-mehr="1" aria-expanded="${!!this.aufgAuf}">${this.aufgAuf ? 'weniger' : '+' + (reihe.length - 3) + ' weitere'}</button>` + (this.aufgAuf ? `<div class="aufg-liste">${reihe.slice(3).map(chip).join('')}</div>` : '') : '') : `<div class="leer">${leer}</div>`;
-        $$('#aufgaben [data-a]').forEach(b => b.onclick = () => { if (T.lernen && !T.lernen.kurz) { Tutorial.stupsen(); return; } const o = this.aufgKarte.get(b.dataset.a); if (!o) return; const z = aufgabeAlsZiel(o); if (o.typ === 'platz') gruppeAntippen(o.g); else if (z) spielerZiel(z); Ton.spiel('tipp'); });
-        const mb = $('#aufgaben [data-mehr]'); if (mb) mb.onclick = () => { this.aufgAuf = !this.aufgAuf; Ton.spiel('tipp', 0.5); this.zeichne(true); };
+        $('#aufgaben').innerHTML = reihe.length ? reihe.slice(0, vorn).map(chip).join('') + (reihe.length > vorn ? `<button class="aufg-mehr" data-mehr="1" aria-expanded="${!!this.aufgAuf}">${this.aufgAuf ? 'weniger' : '+' + (reihe.length - vorn) + ' weitere'}</button>` + (this.aufgAuf ? `<div class="aufg-liste">${reihe.slice(vorn).map(chip).join('')}</div>` : '') : '') : `<div class="leer">${leer}</div>`;
+        $$('#aufgaben [data-a]').forEach(b => b.onclick = () => { if (T.lernen && !T.lernen.kurz) { Tutorial.stupsen(); return; } const o = this.aufgKarte.get(b.dataset.a); if (!o) return; const z = aufgabeAlsZiel(o); this.letzterTipp = performance.now(); this.aufgAuf = false;   // B-024: nach dem Tippen klappt die Liste zu
+          if (o.typ === 'platz') gruppeAntippen(o.g); else if (z && o.typ === 'bestellen' && !T.nurKueche) { const S = T.spieler; S.ziele = []; starteZiel(S, z); } else if (z) spielerZiel(z); Ton.spiel('tipp'); });   // B-022: „Px bestellen“ läuft immer sofort zum Tisch
+        const mb = $('#aufgaben [data-mehr]'); if (mb) mb.onclick = () => { this.aufgAuf = !this.aufgAuf; this.letzterTipp = performance.now(); Ton.spiel('tipp', 0.5); this.zeichne(true); };
       }
+      if (reihe.length) nonnaTipp('chipTipp', 'Tipp hier, dann läufst du zum Tisch.');   // B-022: Nonnas Tipps in der ersten Schicht
+      if (reihe.some(s => karte.get(s).typ === 'abholen')) nonnaTipp('glockeTipp', 'Hol das Essen an der Glocke.');
     } else { this.aufgSig = null; $('#aufgaben').innerHTML = (kueche.schmutzig && T.frei.spuelen && T.diff.spuelen !== 'kollege' && T.alter !== 'mini') ? `<div class="leer">${IMG('stat/spuele', 'inl')} ${kueche.schmutzig} schmutzige Teller · ${kueche.sauber} sauber</div>` : ''; }
     const w = [...T.warnungen].map(x => x.startsWith('kellner_') ? 'Im ' + WELT.reviere[x.slice(8)].name + ' wartet Arbeit auf dich!' : 'In der ' + KUECHEN[x.slice(5)].name + ' wartet ein Bon!');
     $('#warnung').hidden = !w.length; $('#warnung').textContent = w[0] || '';
-    { const bt = besondersText(); let e = $('#besondersHud'); if (!e) { e = el('div', '', ''); e.id = 'besondersHud'; document.body.appendChild(e); } e.hidden = !bt || !this.an; if (e.dataset.t !== bt) { e.dataset.t = bt; e.innerHTML = bt ? IMG('ui/stern', 'inl') + ' ' + esc(bt) : ''; } }
+    { const bt = besondersText(innerWidth < 560); let e = $('#besondersHud'); if (!e) { e = el('div', '', ''); e.id = 'besondersHud'; document.body.appendChild(e); } e.hidden = !bt || !this.an; if (e.dataset.t !== bt) { e.dataset.t = bt; e.innerHTML = bt ? IMG('ui/stern', 'inl') + ' ' + esc(bt) : ''; } }
+    document.body.classList.toggle('besAktiv', !$('#besondersHud').hidden); { const ab = $('#aufgaben').getBoundingClientRect(); document.documentElement.style.setProperty('--chipsUnten', Math.round(ab.bottom) + 'px'); }   // B-006: Chips unter den Stern-Hinweis, Meldungen unter die Chips (nur schmale Handys, spiel.css)
     // Tablett oder Hände
     const S = T.spieler;
     const teile = S.tablett.map(x => `<div class="tb-teil">${IMG(speiseBild(x.dish))}</div>`);
-    $('#tablett').innerHTML = `<div class="tb-titel">${IMG(koche ? 'ui/kochmuetze' : 'obj/tablett', 'inl')}</div>` + (teile.join('') || '<span class="klein">leer</span>');
+    { const h = `<div class="tb-titel">${IMG(koche ? 'ui/kochmuetze' : 'obj/tablett', 'inl')}</div>` + (teile.join('') || '<span class="klein">leer</span>'); const e = $('#tablett'); if (e.dataset.h !== h) { e.dataset.h = h; e.innerHTML = h; } }   // B-016: nur bei Änderung neu zeichnen
     $('#hudHandy').hidden = T.rolle === 'koch' || !!T.nurKueche;
     const anfr = T.reservierungen.some(r => r.status === 'anfrage' && r.angerufen);
     $('#hudHandy').classList.toggle('ping', anfr || T.gruppen.some(g => g.wartelist && g.zustand === 'wartet' && WELT.tische.some(t => t.revier === g.revier && tischPasst(t, g.n))));
@@ -190,7 +199,7 @@ const Tutorial = {
   zeigSchritt() { const L = T.lernen, s = L.schritte[L.i]; $$('.tut-ring').forEach(e => e.classList.remove('tut-ring')); if (!s) { this.ende(); return; } L.klick = false; if (s.start) s.start(); if (s.zeige) { const e = $(s.zeige); if (e) { e.hidden = false; e.classList.add('tut-ring'); } } $('#nonna').hidden = true; clearTimeout(this.zeigTo); if (!s.still && s.text) this.zeigTo = setTimeout(() => { if (T && T.lernen && T.lernen.schritte[T.lernen.i] === s) this.zeig(s.text, s.knopf, true); }, L.i ? 450 : 0); Kochen.tipp(); },
   ende() { setTimeout(() => Kochen.tipp(), 0); $$('.tut-ring').forEach(e => e.classList.remove('tut-ring')); const kurz = T.lernen && T.lernen.kurz, tag2 = T.lernen && T.lernen.tag2; T.lernen = null; if (tag2) { T.K.tutorial2Fertig = true; profilSpeichern(); $('#nonna').hidden = true; return; } $('#nonna').hidden = true; if (kurz) return; this.zeig(T.rolle === 'koch' ? 'Super gemacht! Jetzt kommen mehr Bestellungen. Die Pfeile helfen dir noch eine Weile.' : 'Super gemacht! Jetzt kommen ein paar Gäste mehr. Die Pfeile helfen dir noch eine Weile.'); Ton.spiel('erfolg'); restTagPlanen(T.rolle === 'manager' ? 0.5 : 0.6); },
   neuesErklaeren(k) {
-    const t = { 2: ['Neu: Getränke machst du jetzt selbst an der Theke, und du kannst Gäste fragen „Alles gut?“. Ist es voll, gibt es die Warteliste. Außerdem ist jetzt das Café Schwarzes Kloster dabei.', 'Neu: Jetzt spülst du selbst und kannst Kuchen backen. Die Café-Küche ist jetzt auch deine.'],
+    const t = { 2: ['Neu: Getränke machst du jetzt selbst an der Theke, und du kannst Gäste fragen „Alles gut?“. Ist es voll, gibt es die Warteliste. Außerdem ist jetzt das Café Sonnenschein dabei.', 'Neu: Jetzt spülst du selbst und kannst Kuchen backen. Die Café-Küche ist jetzt auch deine.'],
       3: ['Neu: Gäste reservieren jetzt Tische (lila) und haben Sonderwünsche. Der Garten ist jetzt offen.', 'Neu: Pizza und Hauptgerichte kochst du jetzt selbst. Achte auf Sonderwünsche auf dem Bon.'],
       4: ['Neu: Du betreust zwei Bereiche gleichzeitig.', 'Neu: Auch Raclette und die Sommergerichte machst du jetzt.'], 5: ['Der ganze Laden gehört dir!', 'Du stellst morgens deine eigene Tageskarte zusammen.'] }[k.stufe];
     if (!t) return; const text = T.rolle === 'koch' ? t[1] : t[0];
@@ -243,3 +252,16 @@ const Tutorial = {
     }
   },
 };
+
+// B-016: HUD-Pille: Bild einmal anlegen, Zahl nur bei Änderung setzen
+function hudZahl(sel, bildKey, text) {
+  const e = $(sel); let s = e.querySelector('span');
+  if (!s) { e.innerHTML = IMG(bildKey) + '<span></span>'; s = e.querySelector('span'); }
+  if (s.textContent !== text) s.textContent = text;
+}
+// B-022: Nonna-Tipp, nur in der ersten Schicht eines Spielers, jeder einmal (wie die Einweisung; ?ohneEinweisung schaltet ab)
+function nonnaTipp(id, text) {
+  if (!T || !T.schicht || T.nurKueche || (T.K.schichten || 0) > 0 || /[?&]ohneEinweisung/.test(location.search)) return;
+  const k = T.K; k.gesehen = k.gesehen || {}; if (k.gesehen[id]) return;
+  k.gesehen[id] = true; profilSpeichern(); Tutorial.zeig(text);
+}

@@ -1,9 +1,9 @@
 'use strict';
 // SCHWIERIGKEIT UND ALTERSGRUPPEN (Konzept Abschnitt 2). Grundwerte gelten für Profi.
 const ALTERSGRUPPEN = {
-  mini:   { name: 'Einfach', alter: '6–8', kurz: 'Nur kochen. Die Kellner machen den Rest.', karrieren: ['manager'], gaeste: 0.5, geduld: 2.0, tagMinuten: 16, scheitern: false, geld: 'bild', vorlesen: true },
-  junior: { name: 'Mittel', alter: '9–12', kurz: 'Kochen und bedienen. Mit Laden und Team.', karrieren: ['manager'], gaeste: 0.75, geduld: 1.5, tagMinuten: 20, scheitern: true, geld: 'euro', vorlesen: false },
-  profi:  { name: 'Schwer', alter: 'ab 13', kurz: 'Das ganze Restaurant: Team, Preise, Werbung, alles.', karrieren: ['manager'], gaeste: 1.0, geduld: 1.0, tagMinuten: 20, scheitern: true, geld: 'cent', vorlesen: false },
+  mini:   { name: 'Einfach', alter: '6–8', kurz: 'Du kochst, die Kellner bedienen.', karrieren: ['manager'], gaeste: 0.5, geduld: 2.0, tagMinuten: 16, scheitern: false, geld: 'bild', vorlesen: true },
+  junior: { name: 'Mittel', alter: '9–12', kurz: 'Du bedienst, Luigi kocht.', karrieren: ['manager'], gaeste: 0.75, geduld: 1.5, tagMinuten: 20, scheitern: true, geld: 'euro', vorlesen: false },
+  profi:  { name: 'Schwer', alter: 'ab 13', kurz: 'Wie Mittel, mit Cent-Beträgen, Kartenzahlung und mehr Gästen.', karrieren: ['manager'], gaeste: 1.0, geduld: 1.0, tagMinuten: 20, scheitern: true, geld: 'cent', vorlesen: false },
 };
 // Nur noch EINE Wahl (User-Wunsch 17.11.2026): Einfach / Mittel / Schwer. Die Spielart legt alles fest.
 const START_SCHWIERIGKEIT = { mini: 'leicht', junior: 'mittel', profi: 'schwer' };

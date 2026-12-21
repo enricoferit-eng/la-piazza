@@ -11,10 +11,10 @@ const BESONDERE = [
     geld: 300, sterne: 30, bekannt: 0.08, gut: 'Der Kritiker schreibt: „Bestes Essen der Stadt!“', schlecht: 'Der Kritiker war nicht begeistert.', pleiteBekannt: -0.04 },
   { id: 'promi', name: 'Fußballstar', ab: 3, chance: 0.4, n: 3, figuren: ['sonnenhut', 'business', 'business'], bild: 'ui/stern', angekuendigt: true,
     ziel: 'Nie länger als 1 Minute warten lassen', ankuendigung: 'Ein Fußballstar hat sich angekündigt! Er wartet nicht gern.',
-    geld: 250, sterne: 25, viral: 0.25, gut: 'Der Star postet ein Foto: Morgen kommen viel mehr Gäste!', schlecht: 'Der Star musste warten und ist genervt.', maxWarten: 60 },
+    geld: 250, sterne: 25, viral: 0.25, gut: 'Der Star postet ein Foto von La Piazza!', schlecht: 'Der Star musste warten und ist genervt.', maxWarten: 60 },
   { id: 'hochzeit', name: 'Hochzeitsfeier', ab: 4, chance: 0.35, n: 8, figuren: ['frau', 'mann', 'mama', 'papa', 'oma', 'opa', 'bart', 'brille'], bild: 'ui/herz', angekuendigt: true,
     ziel: 'Einen Tisch für 8 bereit haben', ankuendigung: 'Heute feiert eine Hochzeit bei dir: 8 Gäste! Schieb Tische zu einem 8er zusammen.',
-    geld: 400, sterne: 40, trinkgeld: 2, gut: 'Die Hochzeit war wunderschön. Riesiges Trinkgeld!', schlecht: 'Kein Platz für die Hochzeit. Sie sind wieder gegangen.', platzMin: 4 },
+    geld: 400, sterne: 40, trinkgeld: 2, gut: 'Die Hochzeit war wunderschön. Riesiges Trinkgeld!', schlecht: 'Die Hochzeit feiert heute woanders. Nächstes Mal klappt’s!', platzMin: 4 },
   { id: 'testesser', name: 'Geheimer Testesser', ab: 5, chance: 0.35, n: 2, geheim: true, figuren: ['mann', 'frau', 'teen', 'tourist'], bild: 'ui/frage',
     ziel: '5 Sterne', gut: 'Das waren geheime Testesser! Sie waren begeistert.', schlecht: 'Das waren geheime Testesser … es hat ihnen nicht gefallen.',
     geld: 350, sterne: 35, bekannt: 0.06, pleiteBekannt: -0.03 },
@@ -47,7 +47,7 @@ const PASS_WOECHENTLICH = [
   { id: 'w_gruppen', text: n => n + ' Gruppen bedienen', ziel: 40, p: 150, wert: (st, w) => (w.gruppen || 0) + (st.gruppen || 0) },
   { id: 'w_perfekt', text: n => n + ' Gerichte perfekt kochen', ziel: 25, p: 150, wert: (st, w) => (w.perfekt || 0) + (st.perfekt || 0) },
   { id: 'w_umsatz', text: n => n + ' € Umsatz machen', ziel: 1500, p: 150, wert: (st, w) => Math.floor((w.umsatz || 0) + (st.umsatz || 0)) },
-  { id: 'w_brand', text: n => n + ' Tage ohne Anbrennen (mind. 5 gekocht)', ziel: 3, p: 120, wert: (st, w) => (w.ohneBrand || 0) },
+  { id: 'w_brand', text: n => n + ' Tage ohne Anbrennen (mindestens 5 gekocht)', ziel: 3, p: 120, wert: (st, w) => (w.ohneBrand || 0) },
 ];
 const PASS_TAEGLICH_ANZAHL = 3;
 

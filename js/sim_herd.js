@@ -227,17 +227,23 @@ function herdZeichnen(c, k, jetzt) {
 
 // Einschenken: gedrückt halten, das Glas füllt sich. Loslassen zwischen den Strichen. Zu viel = läuft über, nochmal.
 MINISPIELE.einschenken = function (b, s, p) {
-  const lo = T.diffId === 'schwer' ? 0.74 : T.diffId === 'leicht' || T.alter === 'mini' ? 0.6 : 0.7, hi = T.diffId === 'schwer' ? 0.84 : 0.9;
-  b.innerHTML = `<div class="ei-glas"><i class="ei-fl" style="background:${s.farbe}"></i><u style="bottom:${lo * 100}%"></u><u style="bottom:${hi * 100}%"></u></div><div class="ko-flasche ei-fla" style="background-image:${zurl('zutat/' + (s.flasche || 'flasche'))}"></div>`;
-  const fl = $('.ei-fl', b), fla = $('.ei-fla', b); let v = 0, an = false, raf, fertig = false;
+  const lo = T.diffId === 'schwer' ? 0.64 : 0.6, hi = T.diffId === 'schwer' ? 0.74 : 0.9;   // B-009: unterer Strich 0,6, Schwer um gleich viel verschoben
+  b.innerHTML = `<div class="ei-glas"><i class="ei-fl" style="background:${s.farbe}"></i><u style="bottom:${lo * 100}%"></u><u style="bottom:${hi * 100}%"></u></div><div class="ko-flasche ei-fla" style="background-image:${zurl('zutat/' + (EINSCHENK_BILD[p.a && p.a.dish] || s.flasche || 'flasche'))}"></div>`;
+  const fl = $('.ei-fl', b), fla = $('.ei-fla', b); let v = 0, an = false, raf, fertig = false, last = performance.now();
   p.hilfe('Halte gedrückt und lass zwischen den Strichen los');
-  const lauf = () => { if (!b.isConnected || fertig) return; if (an) { v += 0.011; fl.style.height = Math.min(100, v * 100) + '%'; p.fort(Math.min(1, v / lo)); if (v > 1) { an = false; fla.classList.remove('giesst'); v = 0; fl.style.height = '0%'; stups(b, 'nein', 300); p.hilfe('Übergelaufen! Nochmal, früher loslassen.'); Ton.spiel('warnung', 0.4); } } raf = requestAnimationFrame(lauf); };
+  const lauf = () => { if (!b.isConnected || fertig) return; const now = performance.now(), dt = Math.min(0.05, (now - last) / 1000); last = now;   // B-009: nach Zeit, nicht nach Bildern pro Sekunde
+    if (an) { v += 0.66 * dt; fl.style.height = Math.min(100, v * 100) + '%'; p.fort(Math.min(1, v / lo)); const f = $('#koF'); if (f) f.classList.toggle('zuviel', v > hi);   /* B-009: zu viel = Balken nicht grün */ if (v > 1) { an = false; fla.classList.remove('giesst'); v = 0; fl.style.height = '0%'; stups(b, 'nein', 300); p.hilfe('Übergelaufen! Nochmal, früher loslassen.'); Ton.spiel('warnung', 0.4); } } raf = requestAnimationFrame(lauf); };
   raf = requestAnimationFrame(lauf);
   b.onpointerdown = e => { e.preventDefault(); if (fertig) return; an = true; fla.classList.add('giesst'); };
   b.onpointerup = b.onpointerleave = () => { if (!an || fertig) return; an = false; fla.classList.remove('giesst');
     if (v >= lo && v <= hi) { fertig = true; cancelAnimationFrame(raf); Ton.spiel('pling'); p.weiter(); } else if (v < lo) p.hilfe('Noch zu wenig. Weiter gedrückt halten.'); };
 };
 
+// BILD-4: eigene Flasche oder eigener Krug für diese Getränke
+const EINSCHENK_BILD = { cola: 'flasche_cola', wasser: 'flasche_wasser', orangensaft: 'krug_orangensaft' };
+// BILD-4: Kaffee aus einer gezeichneten Kaffeemaschine (Ablauf bleibt gleich)
+const KAFFEE_SPIEL = MINISPIELE.kaffee;
+MINISPIELE.kaffee = function (b, s, p) { KAFFEE_SPIEL.call(this, b, s, p); const m = $('.ko-maschine', b); if (m) { m.style.background = zurl('zutat/kaffeemaschine') + ' center / contain no-repeat'; m.style.border = 'none'; } };
 // Milchschaum und Tee: gedrückt halten wie beim Einschenken (andere Farbe), statt nur tippen
 MINISPIELE.schaeumen = function (b, s, p) { MINISPIELE.einschenken(b, Object.assign({}, s, { farbe: '#F4E7D0', flasche: 'milch' }), p); p.hilfe('Halte gedrückt: Milch schäumen. Zwischen den Strichen loslassen!'); };
 MINISPIELE.tee = function (b, s, p) { MINISPIELE.einschenken(b, Object.assign({}, s, { farbe: s.farbe || '#C77B30', flasche: 'teebeutel' }), p); p.hilfe('Halte gedrückt, bis der Tee kräftig genug ist. Zwischen den Strichen loslassen!'); };

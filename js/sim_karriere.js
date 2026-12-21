@@ -6,9 +6,18 @@ const ROLLEN_TEXT = { kellner: 'Begrüße Gäste, nimm Bestellungen mit dem Hand
 const ROLLEN_BILD = { koch: 'ui/kochmuetze', kellner: 'ui/kellner_tablett', manager: 'ui/manager' };
 
 // ---------- Konten (auf dem Gerät; mit Konten-Server später sicherbar) ----------
-function alleProfile() { return Speicher.lies('profile', []).map(profilMigrieren); }
+function alleProfile() {
+  // B-018: kaputter Spielstand: Rohtext sichern (lp_la_piazza_profile_kaputt), dann leer anfangen; kaputte Einträge weglassen
+  let roh = null, l; try { roh = localStorage.getItem(SPEICHER_KEY + '_profile'); } catch (e) {}
+  try { l = roh == null ? [] : JSON.parse(roh); } catch (e) { l = null; }
+  if (!Array.isArray(l)) { try { localStorage.setItem(SPEICHER_KEY + '_profile_kaputt', roh); } catch (e) {} l = []; }
+  return l.filter(p => p && typeof p === 'object' && !Array.isArray(p)).map(profilMigrieren).filter(p => Array.isArray(p.karrieren));
+}
 function profilMigrieren(p) {
-  if (!Array.isArray(p.karrieren)) p.karrieren = Object.values(p.karrieren || {}).filter(k => k.tag > 1 || k.tutorialFertig).map(k => Object.assign({ id: 'k' + Math.random().toString(36).slice(2, 9) }, k));
+  if (!Array.isArray(p.karrieren)) p.karrieren = Object.values(p.karrieren || {}).filter(k => k && (k.tag > 1 || k.tutorialFertig)).map(k => Object.assign({ id: 'k' + Math.random().toString(36).slice(2, 9) }, k));
+  // B-018: fehlende Felder einer Karriere mit den Werten einer neuen Karriere auffüllen
+  p.karrieren = p.karrieren.filter(k => k && typeof k === 'object');
+  for (const k of p.karrieren) { const neu = karriereNeu(k.rolle || 'manager', p.alter); for (const f of Object.keys(neu)) if (k[f] === undefined) k[f] = neu[f]; }
   return p;
 }
 function speichereProfile(l) { Speicher.schreib('profile', l); }
@@ -40,7 +49,7 @@ function stufenName(rolle, stufe) { return STUFEN[rolle][stufe - 1]; }
 // Level: Jede zufriedene Gästegruppe bringt Sterne. Genug Sterne = nächstes Level mit neuen Bereichen und Aufgaben.
 // 15 Level (User-Wunsch 16.11.2026): mit jedem Level wird im Laden etwas Neues frei. Die alten 5 Stufen (Bereiche, Aufgaben) hängen am Level.
 // Level (User-Wunsch 17.11.2026): Nach der Einführung bist du Level 2, danach geht es Schritt für Schritt weiter, damit man Fortschritt sieht.
-const LEVEL_STERNE = [0, 25, 60, 100, 150, 210, 280, 360, 450, 550, 660, 780, 910, 1050, 1200, 1360, 1530, 1710, 1900, 2100, 2310, 2530, 2760, 3000, 3250];
+const LEVEL_STERNE = [0, 8, 20, 35, 55, 77, 103, 132, 165, 202, 242, 286, 334, 385, 440, 499, 561, 627, 697, 770, 847, 928, 1012, 1100, 1192];   // B-025: Anfang 0, 8, 20, 35, 55; spätere Abstände im gleichen Verhältnis (55 / 150) verkleinert
 // Handy-Funktionen werden nach und nach freigeschaltet. Beim ersten Öffnen erklärt Nonna kurz, was man da macht.
 const FUNKTION_AB = { tischplan: 1, restaurant: 2, nachrichten: 2, laden: 2, team: 3, bewerber: 3, album: 4, bewertungen: 4, kasse: 5, werbung: 6, preise: 7 };
 const FUNKTION_NAME = { tischplan: 'Tischplan', restaurant: 'Öffnen und Schließen', nachrichten: 'Nachrichten', laden: 'Laden', team: 'Team', bewerber: 'Bewerber', album: 'Sammelalbum', bewertungen: 'Bewertungen', kasse: 'Kasse', werbung: 'Werbung', preise: 'Preise' };

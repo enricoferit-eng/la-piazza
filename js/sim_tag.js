@@ -16,7 +16,7 @@ function revierListeFuerStufe(rolle, stufe) {
 function tagStarten(opt) {
   const p = SPIEL.profil, rolle = SPIEL.rolle, k = K();
   baueGerichte();
-  const saison = heutigeSaison(); baueWelt(saison); for (const kid of MOEBEL.karten) lagerAufstellen(kid); zeichneKarte();
+  const saison = heutigeSaison(); baueWelt(saison); WELT.ohneSchnee = !!opt.schicht; for (const kid of MOEBEL.karten) lagerAufstellen(kid); zeichneKarte();   // B-044
   const A = ALTERSGRUPPEN[p.alter], diffId = schwierigkeitVon(k);
   const stufenGeschichte = (GESCHICHTE[rolle][k.stufe - 1] || []).find(g => g.tag === k.stufenTag);
   T = {

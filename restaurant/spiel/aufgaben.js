@@ -28,7 +28,7 @@ const GESCHICHTE = {
   ],
   kellner: [
     [{ tag: 1, titel: 'Dein erster Tag im La Piazza', text: 'Nonna Pia zeigt dir alles.' }, { tag: 6, titel: 'Geschäftsessen am Mittag', text: 'Viele Geschäftsleute.', mod: { typ: 'geschaeftsleute' } }],
-    [{ tag: 1, titel: 'Jetzt auch im Café', text: 'Das Café Schwarzes Kloster gehört jetzt dazu.' }, { tag: 5, titel: 'Senioren-Kaffeekränzchen', text: 'Viele Senioren kommen.', mod: { typ: 'senioren' } }],
+    [{ tag: 1, titel: 'Jetzt auch im Café', text: 'Das Café Sonnenschein gehört jetzt dazu.' }, { tag: 5, titel: 'Senioren-Kaffeekränzchen', text: 'Viele Senioren kommen.', mod: { typ: 'senioren' } }],
     [{ tag: 1, titel: 'Der Garten öffnet', text: 'Jetzt kommen auch Reservierungen.' }, { tag: 6, titel: 'Der große Kindergeburtstag in Bubble 8', text: 'Acht Kinder, eine Torte.', mod: { geburtstag: true } }],
     [{ tag: 1, titel: 'Zwei Reviere', text: 'Du betreust heute zwei Bereiche.' }, { tag: 8, titel: 'Touristen-Tag', text: 'Busse aus dem Elsass.', mod: { typ: 'touristen' } }],
     [{ tag: 1, titel: 'Restaurantleitung', text: 'Der ganze Laden gehört dir.' }, { tag: 9, titel: 'VIP-Gäste', text: 'Heute kommt die Food-Bloggerin.', mod: { bloggerin: true } }],

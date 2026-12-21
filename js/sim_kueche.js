@@ -156,7 +156,7 @@ const Zubereitung = {
     box.hidden = false; Vorlesen.sag(txt + '. ' + anleitung);
     const feld = $('#gFeld'), fort = $('#gFort'), cv = $('#gCv'), c = cv.getContext('2d');
     const r = feld.getBoundingClientRect(); cv.width = r.width; cv.height = r.height;
-    let wert = 0, start = null, letzt = null, winkel = 0, zeiger = 0, richt = 1, halt = null, raf;
+    let wert = 0, start = null, letzt = null, winkel = 0, zeiger = 0, richt = 1, halt = null, raf, last = performance.now();
     const breite = 0.2 * (1 + upLevel('feine_nase') * 0.2);
     const zone = [0.5 - breite / 2, 0.5 + breite / 2];
     const zeige = v => { fort.style.width = Math.min(100, v * 100) + '%'; };
@@ -164,15 +164,16 @@ const Zubereitung = {
     $('#gAbbr').onclick = () => ende(false);
     const pos = e => { const b = feld.getBoundingClientRect(); return [e.clientX - b.left, e.clientY - b.top]; };
     const zeichne = () => {
+      const now = performance.now(), dt = Math.min(0.05, (now - last) / 1000); last = now;   // B-009: nach Zeit (vorher pro Bild, bei 60 Bildern pro Sekunde gleich schnell)
       c.clearRect(0, 0, cv.width, cv.height);
       if (g === 'balken' || g === 'moment') {
         const w = cv.width * 0.8, x0 = cv.width * 0.1, y = cv.height - 34;
         c.fillStyle = '#F3D9C0'; rr(c, x0, y, w, 22, 11); c.fill(); c.fillStyle = '#5FBF5F'; rr(c, x0 + w * zone[0], y, w * (zone[1] - zone[0]), 22, 6); c.fill();
         c.fillStyle = '#2B2118'; c.fillRect(x0 + w * zeiger - 3, y - 8, 6, 38);
-        zeiger += richt * (g === 'moment' ? 0.012 : 0.018); if (zeiger > 1 || zeiger < 0) { richt *= -1; zeiger = klemm(zeiger, 0, 1); }
+        zeiger += richt * (g === 'moment' ? 0.72 : 1.08) * dt; if (zeiger > 1 || zeiger < 0) { richt *= -1; zeiger = klemm(zeiger, 0, 1); }
       }
       if (g === 'kreis') { c.strokeStyle = 'rgba(255,255,255,.7)'; c.setLineDash([8, 8]); c.lineWidth = 4; c.beginPath(); c.arc(cv.width / 2, cv.height / 2, Math.min(cv.width, cv.height) * 0.32, 0, 7); c.stroke(); c.setLineDash([]); }
-      if (g === 'halten' && halt) { wert = Math.min(ziel, wert + 1 / 60); zeige(wert / ziel); if (wert >= ziel) { ende(true); return; } }
+      if (g === 'halten' && halt) { wert = Math.min(ziel, wert + dt); zeige(wert / ziel); if (wert >= ziel) { ende(true); return; } }
       raf = requestAnimationFrame(zeichne);
     };
     zeichne();

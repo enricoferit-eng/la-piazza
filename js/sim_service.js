@@ -257,7 +257,11 @@ function servieren(a, g) {
     } else {
       sterneAbzug(g, 1, 'falsches Gericht'); T.stats.fehler.falsch++;
       if (a === T.spieler) blase(g, 'Das habe ich nicht bestellt …');
-      if (g.fehltBestellt.length) { const f = g.fehltBestellt.shift(); nachkochen(g, f); }
+      if (g.fehltBestellt.length) { const f = g.fehltBestellt.shift(); nachkochen(g, f);
+        // B-012: Rechnung: das richtige Gericht kommt dazu, das zurückgegebene fällt weg
+        const P = g.allesBestellt && g.allesBestellt.posten;
+        if (P) { const kf = f + ':1'; (P[kf] = P[kf] || { id: f, personen: 1, menge: 0 }).menge++; const kx = x.dish + ':' + (x.personen || 1); if (P[kx] && --P[kx].menge <= 0) delete P[kx]; }
+      }
     }
   }
   if (g.sonderVergessen && meine.some(x => x.art === 'speise')) { g.sonderVergessen = false; sterneAbzug(g, 1, 'Sonderwunsch vergessen'); if (a === T.spieler) blase(g, 'Ich hatte doch ' + g.wunsch.sonder.map(s => s.text).join(', ') + ' gesagt …'); T.stats.fehler.sonderwunsch++; }
@@ -282,7 +286,7 @@ function bezahlt(g, info, a) {
   if (T.schicht) g.rotBeimZahlen = g.geduldT >= geduldMax(g);   // für „glücklich“: beim Bezahlen nicht rot
   const tg = trinkgeldFuer(g, betrag);
   if (info.differenz && !(T.mgr && T.mgr.upgrades.kassensystem)) { T.stats.kassenDifferenz += info.differenz; }
-  T.stats.umsatz += betrag;
+  T.stats.umsatz += betrag; if (T.schicht && info.differenz < 0) T.stats.umsatz += info.differenz;   // B-028: zu viel Wechselgeld geht von den Einnahmen ab
   for (const q of Object.values((g.allesBestellt || {}).posten || {})) { const d = GERICHT[q.id]; if (d && d.kat === 'dessert') T.stats.desserts = (T.stats.desserts || 0) + q.menge; if (d && d.kat === 'vorspeise') T.stats.vorspeisen = (T.stats.vorspeisen || 0) + q.menge; }
   T.stats.trinkgeld += tg; T.stats.rechnungen.push(betrag);
   if (T.rolle === 'manager') { kassenbuch('Tisch ' + g.tisch + ' bezahlt' + (info.karte ? ' (Karte)' : ' (bar)'), betrag); if (info.differenz) kassenbuch('Falsches Wechselgeld', info.differenz, 'fehler'); }
@@ -321,7 +325,7 @@ function aufgabenFuer(reviere, fuerSpieler) {
   }
   for (const t of WELT.tische) if (reviere.includes(t.revier) && t.dreck && !t.gruppe) out.push({ typ: 'abraeumen', t, prio: 0.8 + (jetzt - (t.dreckSeit || jetzt)) / 60, text: t.id + ' abräumen', icon: 'wischtuch' });
   if (fuerSpieler) {
-    for (const d of T.getraenke) if (d.selbst && d.status === 'offen') { out.push({ typ: 'getraenk', theke: d.theke, prio: 2.2, text: GERICHT[d.dish].name + ' machen', icon: 'getraenk' }); }
+    for (const d of T.getraenke) if (d.selbst && d.status === 'offen') { out.push({ typ: 'getraenk', theke: d.theke, prio: 2.2, text: GERICHT[d.dish].name + ' machen', icon: 'getraenk', bild: speiseBild(d.dish) }); }   // B-049: Bild des Getränks im Chip
     for (const f of T.flecken) if (reviere.includes(revierVonPunkt(f.x, f.y))) out.push({ typ: 'fleck', f, prio: T.kontrolle ? 2 : 0.6, text: 'Fleck wischen', icon: 'wischtuch' });
     for (const x of T.spieler.tablett) { if (!out.some(o => o.typ === 'servieren' && o.g === x.gruppe)) out.push({ typ: 'servieren', g: x.gruppe, prio: 100, text: 'zu ' + x.gruppe.tisch + ' bringen', icon: 'kellner_tablett' }); }
   }

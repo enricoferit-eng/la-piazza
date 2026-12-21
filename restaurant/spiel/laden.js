@@ -37,7 +37,7 @@ const LADEN = {
   ],
   // Chef (User-Wunsch 16.11.2026): ab = Level je Stufe. Kurze Texte (wirkung), eine Zeile pro Stufe in stufen.
   manager: [
-    { id: 'schnelle_beine', name: 'Laufschuhe', bild: 'ui/haus', wirkung: 'Schneller laufen', stufen: ['+10 % Tempo', '+20 % Tempo', '+30 % Tempo'], preise: [120, 300, 700], ab: [1, 4, 8], wert: 0.1 },
+    { id: 'schnelle_beine', name: 'Laufschuhe', mehrzahl: true, bild: 'ui/laufschuhe', wirkung: 'Schneller laufen', stufen: ['+10 % Tempo', '+20 % Tempo', '+30 % Tempo'], preise: [120, 300, 700], ab: [1, 4, 8], wert: 0.1 },
     { id: 'musik', name: 'Musikanlage', bild: 'ui/ton', wirkung: '+5 % Gäste', preise: [300], ab: [2] },
     { id: 'grosses_tablett', name: 'Großes Tablett', bild: 'obj/tablett', wirkung: 'Mehr tragen', stufen: ['+1 Teller auf dem Tablett', '+1 Teller und +1 Hand in der Küche'], preise: [250, 700], ab: [2, 6] },
     { id: 'werbetafel', name: 'Tafel am Eingang', bild: 'obj/tafel', wirkung: 'Jeden Tag etwas bekannter', preise: [250], ab: [3] },

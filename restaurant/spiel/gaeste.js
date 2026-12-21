@@ -3,7 +3,7 @@
 // E = Preisempfindlichkeit für die Nachfrage-Formel des Managers. ab = ab welcher Altersgruppe (und ggf. Schwierigkeit) sie kommen.
 // figuren = Bilder aus assets/piazza/fig/. bereiche = wo sie hin wollen.
 const GAESTETYPEN = [
-  { id: 'familie', name: 'Familie', gruppe: [3, 5], geduld: 1.3, trinkgeld: 1.0, E: 1.5, ab: 'mini', figuren: ['papa', 'mama', 'junge', 'maedchen', 'kind_kappe'], kinder: true,
+  { id: 'familie', name: 'Familie', sticker: 'ui/familie', gruppe: [3, 5], geduld: 1.3, trinkgeld: 1.0, E: 1.5, ab: 'mini', figuren: ['papa', 'mama', 'junge', 'maedchen', 'kind_kappe'], kinder: true,
     besonders: 'bestellt Kinderteller, Kind kann etwas verschütten', bereiche: ['piazza', 'cafe', 'garten', 'nebenraum'] },
   { id: 'paerchen', name: 'Pärchen', gruppe: [2, 2], geduld: 1.0, trinkgeld: 1.0, E: 1.0, ab: 'mini', figuren: ['mann', 'frau', 'bart', 'sonnenhut', 'brille', 'teen', 'regenjacke'],
     besonders: 'bleibt gern länger beim Dessert', bereiche: ['piazza', 'cafe', 'garten', 'nebenraum'] },
@@ -40,12 +40,12 @@ const GESCHENKE = [
 ];
 // GAST-EMPFEHLUNG (User-Wunsch 28.11.2026): Manche Gäste fragen „Was empfiehlst du?“. passt = welches Gericht dazu passt.
 const EMPFEHLUNG_CHANCE = 0.25;
-const KAESE = ['mozzarella', 'parmesan', 'kaese', 'bergkaese', 'ziegenkaese'], FLEISCH = ['schinken', 'speck', 'salami', 'bolognese', 'kalb', 'schnitzel', 'wuerstchen'];
+const KAESE = ['mozzarella', 'parmesan', 'kaese', 'bergkaese', 'ziegenkaese'], FLEISCH = ['schinken', 'speck', 'salami', 'bolognese', 'kalb', 'schnitzel', 'wuerstchen'];   // fleisch: true am Gericht zählt auch als Fleisch (B-007)
 const EMPFEHLUNGEN = [
   { text: 'Ich hätte Lust auf Pizza.', passt: d => d.gruppe === 'pizza' },
-  { text: 'Ich mag Nudeln.', passt: d => d.gruppe === 'pasta' },
+  { text: 'Ich mag Nudeln.', passt: d => d.gruppe === 'pasta' && d.id !== 'risotto' },   // B-023: Risotto ist Reis, keine Nudeln,
   { text: 'Etwas mit viel Käse, bitte.', passt: d => (d.teile || []).some(z => KAESE.includes(z)), keinAblenker: ['carbonara'] },   // Carbonara hat auch Käse: nie als „falsche“ Antwort zeigen
-  { text: 'Ich esse kein Fleisch.', passt: d => !(d.teile || []).some(z => FLEISCH.includes(z)) },
+  { text: 'Ich esse kein Fleisch.', passt: d => !d.fleisch && !(d.teile || []).some(z => FLEISCH.includes(z)) },
   { text: 'Ich hätte gern Fisch.', passt: d => (d.teile || []).includes('lachs') },
-  { text: 'Ich habe großen Hunger auf Fleisch.', passt: d => (d.teile || []).some(z => FLEISCH.includes(z)) },
+  { text: 'Ich habe großen Hunger auf Fleisch.', passt: d => !!d.fleisch || (d.teile || []).some(z => FLEISCH.includes(z)) },
 ];

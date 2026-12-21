@@ -9,7 +9,7 @@ KARTE('deko', { liste: [
   { bild: 'wandlampe', x: 236, y: 576, g: 10, dreh: 90, licht: true },
   { bild: 'garderobe', x: 260, y: 798, g: 14, block: true }, { bild: 'schirmstaender', x: 290, y: 798, g: 9 },
   { bild: 'tafel', x: 362, y: 834, g: 14 }, { bild: 'blumenkasten', x: 190, y: 826, g: 22 }, { bild: 'blumenkasten', x: 440, y: 826, g: 22 }, { bild: 'blumenkasten', x: 575, y: 826, g: 22 },
-  // ---------- Café Schwarzes Kloster (Fotos 8, 9): Zeitungen, Pflanzen, Lampen ----------
+  // ---------- Café Sonnenschein (Fotos 8, 9): Zeitungen, Pflanzen, Lampen ----------
   { bild: 'zeitung', x: 232, y: 54, g: 16, block: true }, { bild: 'ficus', x: 140, y: 52, g: 15, block: true }, { bild: 'palme', x: 345, y: 180, g: 18, block: true },
   { bild: 'palme', x: 648, y: 178, g: 18, block: true }, { bild: 'ficus', x: 30, y: 112, g: 13, block: true },
   { bild: 'wandlampe', x: 60, y: 44, g: 10, dreh: -90, licht: true }, { bild: 'wandlampe', x: 205, y: 44, g: 10, dreh: -90, licht: true },

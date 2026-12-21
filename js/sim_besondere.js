@@ -87,14 +87,14 @@ function besondersZeichnen(c, g, x, y) {
   icon(c, b.bild, x - w / 2 + 4, y - 2, 6); c.fillStyle = '#3B2A05'; c.textAlign = 'center'; c.textBaseline = 'middle'; c.fillText(b.name, x + 2, y - 1.6); c.restore();
 }
 // Zeile oben im Bild: was gerade das Ziel ist
-function besondersText() {
+function besondersText(kurz) {   // kurz: schmales Handy (B-006)
   const h = T && T.besondersHeute; if (!h) return '';
   const b = besDef(h.id); if (b.geheim && h.status !== 'gut' && h.status !== 'schlecht') return '';
   if (h.status === 'kommt') { const min = Math.max(1, Math.round((h.uhr - T.uhr) * (T.sekProStunde || 60) / 60 / 60)); return b.name + ' kommt in ca. ' + min + (min === 1 ? ' Minute' : ' Minuten'); }   // echte Minuten statt Spieluhrzeit
   if (h.status === 'gut') return b.name + ': geschafft!'; if (h.status === 'schlecht') return b.name + ': leider nicht geschafft';
   const B = h.g.besonders;
   if (b.id === 'kritiker') return b.name + ': perfekt ' + B.perfekt + '/3' + (B.nichtPerfekt ? ', leider nicht alles' : '');
-  if (b.id === 'promi') return b.name + ': längstes Warten ' + Math.round(Math.max(B.maxWarte, WARTE_ZUSTAENDE.includes(h.g.zustand) ? h.g.geduldT : 0)) + ' / ' + b.maxWarten + ' s';
+  if (b.id === 'promi') return (kurz ? 'Warten ' : b.name + ': längstes Warten ') + Math.round(Math.max(B.maxWarte, WARTE_ZUSTAENDE.includes(h.g.zustand) ? h.g.geduldT : 0)) + ' / ' + b.maxWarten + ' s';
   if (b.id === 'hochzeit') return b.name + (h.g.tisch ? ': sitzt!' : ': braucht einen Tisch für 8');
   return b.name + ': ' + b.ziel;
 }
@@ -117,7 +117,7 @@ function passPruefen(k, st, still) {
 }
 function passPunkte(k, p, text, still) {
   const P = k.pass; P.punkte += p;
-  if (!still) { HUD.toast('Pass: ' + text + ' · +' + p + ' Punkte', 'pokal'); Ton.spiel('pling'); }
+  if (!still) { HUD.toast('Pass: ' + text + ' – ' + p + ' Punkte dazu', 'pokal'); Ton.spiel('pling'); }
   while (P.stufen < PASS_STUFEN.length && P.punkte >= PASS_STUFEN[P.stufen].punkte) passBelohnung(k, P.stufen++, still);
 }
 function passBelohnungText(s, P) { const ex = PASS_REZEPTE.find(r => r.id === P.exklusiv); return [s.geld ? geld(s.geld) : '', s.sterne ? '+' + s.sterne + ' ★' : '', s.gutschein ? 'Upgrade −50 %' : '', s.muetze ? s.muetze + '× Goldmütze' : '', s.exklusiv && ex ? ex.name : ''].filter(Boolean).join(' + '); }
@@ -146,7 +146,7 @@ function albumStand(k) { k = k || (T ? T.K : K()); if (!k) return null; k.album 
 function albumSeiten() {
   const ohnePass = passAktiv() ? [] : PASS_REZEPTE.map(r => r.id);   // Pass-Rezepte gibt es nicht mehr: nicht mitzählen, nicht zeigen
   const speisen = Object.values(GERICHT).filter(d => d.art === 'speise' && !d.nachschlag && !ohnePass.includes(d.id));
-  return ALBUM_SEITEN.map(s => Object.assign({}, s, { eintraege: s.gaeste ? GAESTETYPEN.map(t => ({ id: t.id, name: t.name, bild: 'fig/' + t.figuren[0], art: 'gaeste' }))
+  return ALBUM_SEITEN.map(s => Object.assign({}, s, { eintraege: s.gaeste ? GAESTETYPEN.map(t => ({ id: t.id, name: t.name, bild: t.sticker || 'fig/' + t.figuren[0], art: 'gaeste' }))   // BILD-5: eigenes Familienbild
     : s.besondere ? BESONDERE.map(b => ({ id: b.id, name: b.name, bild: 'fig/' + b.figuren[0], art: 'besondere' }))
     : speisen.filter(s.filter).map(d => ({ id: d.id, name: d.name, bild: speiseBild(d.id), art: 'gerichte' })) }));
 }

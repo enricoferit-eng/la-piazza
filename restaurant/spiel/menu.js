@@ -28,7 +28,7 @@ const SPEISEN = [
     mittel: [SCHRITT('wisch', 'Parmesan reiben', 1)], schwer: [SCHRITT('kreis', 'Soße ansetzen: Hack anbraten, Tomaten, köcheln')] },
   { id: 'carbonara', name: 'Spaghetti Carbonara', preis: 9.9, bereich: 'piazza', gruppe: 'pasta', kat: 'haupt', station: 'pfanne', zeit: 8, teile: ['spaghetti', 'speck', 'eicreme'],
     mittel: [SCHRITT('wisch', 'Speck schneiden')], schwer: [SCHRITT('kreis', 'Creme rühren'), SCHRITT('moment', 'Im richtigen Moment unterheben', 1)] },
-  { id: 'lasagne', name: 'Lasagne Bolognese', preis: 10.9, bereich: 'piazza', gruppe: 'pasta', kat: 'haupt', station: 'ofen', zeit: 25, teile: ['lasagne', 'kaese'],
+  { id: 'lasagne', name: 'Lasagne Bolognese', preis: 10.9, bereich: 'piazza', gruppe: 'pasta', kat: 'haupt', station: 'ofen', zeit: 25, fleisch: true, teile: ['lasagne', 'kaese'],
     mittel: [SCHRITT('wisch', 'Käse reiben')], schwer: [SCHRITT('tipp', 'Selbst schichten: Platte, Soße, Béchamel, dreimal')] },
   { id: 'risotto', name: 'Riso ai Funghi', preis: 9.8, bereich: 'piazza', gruppe: 'pasta', kat: 'haupt', station: 'herd', zeit: 15, teile: ['reis', 'pilze', 'bruehe', 'parmesan'],
     mittel: [SCHRITT('wisch', 'Pilze schneiden'), SCHRITT('kreis', 'Rühren')], schwer: [SCHRITT('kreis', 'Brühe in 3 Runden zugießen und rühren')] },
@@ -42,7 +42,7 @@ const SPEISEN = [
     mittel: [SCHRITT('wisch', 'Kakao sieben')], schwer: [SCHRITT('tipp', 'Selbst schichten: Biskuit tunken, Creme, Biskuit, Creme')] },
   { id: 'eisbecher', name: 'Gemischtes Eis', preis: 5.7, bereich: 'piazza', gruppe: 'dessert', kat: 'dessert', station: null, zeit: 0, teile: ['eis', 'sahne', 'eiswaffel'], kinder: true,
     mittel: [SCHRITT('kreis', 'Kugeln formen')], schwer: [SCHRITT('halten', 'Sahne schlagen'), SCHRITT('tipp', 'Nach Bild dekorieren')] },
-  // ---------- Café Schwarzes Kloster ----------
+  // ---------- Café Sonnenschein ----------
   { id: 'torte_schwarzwald', name: 'Schwarzwälder Kirschtorte', preis: 4.9, bereich: 'cafe', gruppe: 'cafe', kat: 'dessert', station: 'vitrine', zeit: 0, teile: ['kuchenstueck', 'gabel'], kuchen: 'schwarzwald', abschneiden: true, mittel: [], schwer: [] },
   { id: 'kaesekuchen', name: 'Käsekuchen', preis: 4.2, bereich: 'cafe', gruppe: 'cafe', kat: 'dessert', station: 'vitrine', zeit: 0, teile: ['kuchenstueck', 'gabel'], kuchen: 'kaese', abschneiden: true, variante: 'torte_schwarzwald', mittel: [], schwer: [] },
   { id: 'linzer', name: 'Linzer Torte', preis: 4.5, bereich: 'cafe', gruppe: 'cafe', kat: 'dessert', station: 'vitrine', zeit: 0, teile: ['kuchenstueck', 'gabel'], kuchen: 'linzer', abschneiden: true, variante: 'torte_schwarzwald', mittel: [], schwer: [] },
@@ -61,7 +61,7 @@ const SPEISEN = [
     mittel: [SCHRITT('wisch', 'Aufschneiden und belegen')], schwer: [SCHRITT('wisch', 'Tomate und Gurke schneiden')] },
   { id: 'flammkuchen', name: 'Flammkuchen', preis: 11.5, bereich: 'cafe', gruppe: 'cafe', kat: 'haupt', station: 'ofen', zeit: 15, teile: ['flammteig', 'schmand', 'speck', 'zwiebeln'],
     mittel: [SCHRITT('wisch', 'Zwiebeln schneiden')], schwer: [SCHRITT('tipp', 'Teig hauchdünn ausrollen')] },
-  // ---------- Raclette Bubbles Freiburg (nur Winter). proPerson: Preis gilt pro Person, eine Platte pro Bubble ----------
+  // ---------- Raclette-Bubbles im Garten (nur Winter). proPerson: Preis gilt pro Person, eine Platte pro Bubble ----------
   { id: 'raclette_klassik', name: 'Raclette Klassik', preis: 32, proPerson: true, bereich: 'raclette', gruppe: 'raclette', kat: 'haupt', station: 'herd', zeit: 10, saison: 'winter', teile: ['kaeseplatte', 'kartoffelkorb', 'gurken', 'perlzwiebeln', 'brot'],
     mittel: [SCHRITT('wisch', 'Käse in Scheiben schneiden')], schwer: [SCHRITT('balken', 'Menge passend zur Gruppe portionieren')] },
   { id: 'raclette_schwarzwald', name: 'Raclette Schwarzwald', preis: 38, proPerson: true, bereich: 'raclette', gruppe: 'raclette', kat: 'haupt', station: 'herd', zeit: 10, saison: 'winter', teile: ['kaeseplatte', 'kartoffelkorb', 'schinken', 'speck', 'bergkaese', 'pilze'],
@@ -82,10 +82,10 @@ const SPEISEN = [
 const GETRAENKE = [
   { id: 'wasser', name: 'Tafelwasser', preis: 3.1, teile: ['glas', 'flasche'], zeit: 0, mittel: [], schwer: [] },
   { id: 'apfelschorle', name: 'Apfelschorle', preis: 3.9, teile: ['glas', 'saft', 'sprudel'], zeit: 0, kinder: true, mittel: [SCHRITT('balken', 'Halb-halb mischen')], schwer: [] },
-  { id: 'cola', name: 'Cola', preis: 3.9, teile: ['glas', 'flasche'], zeit: 0, mittel: [SCHRITT('tipp', 'Eis dazu')], schwer: [SCHRITT('wisch', 'Zitronenscheibe schneiden')] },
-  { id: 'limo', name: 'Zitronenlimonade', preis: 3.9, teile: ['glas', 'flasche'], zeit: 0, kinder: true, variante: 'cola', mittel: [SCHRITT('tipp', 'Eis dazu')], schwer: [SCHRITT('wisch', 'Zitronenscheibe schneiden')] },
-  { id: 'eistee', name: 'Eistee', preis: 3.9, teile: ['glas', 'flasche'], zeit: 0, variante: 'cola', mittel: [SCHRITT('tipp', 'Eis dazu')], schwer: [SCHRITT('wisch', 'Zitronenscheibe schneiden')] },
-  { id: 'orangensaft', name: 'Orangensaft', preis: 3.9, teile: ['glas', 'saft'], zeit: 0, kinder: true, mittel: [SCHRITT('balken', 'Bis zum Strich einschenken')], schwer: [SCHRITT('tipp', 'Eis dazu')] },
+  { id: 'cola', name: 'Cola', preis: 3.9, teile: ['glas', 'flasche'], zeit: 0, mittel: [SCHRITT('tipp', 'Eiswürfel dazu')], schwer: [SCHRITT('wisch', 'Zitronenscheibe schneiden')] },
+  { id: 'limo', name: 'Zitronenlimonade', preis: 3.9, teile: ['glas', 'flasche'], zeit: 0, kinder: true, variante: 'cola', mittel: [SCHRITT('tipp', 'Eiswürfel dazu')], schwer: [SCHRITT('wisch', 'Zitronenscheibe schneiden')] },
+  { id: 'eistee', name: 'Eistee', preis: 3.9, teile: ['glas', 'flasche'], zeit: 0, variante: 'cola', mittel: [SCHRITT('tipp', 'Eiswürfel dazu')], schwer: [SCHRITT('wisch', 'Zitronenscheibe schneiden')] },
+  { id: 'orangensaft', name: 'Orangensaft', preis: 3.9, teile: ['glas', 'saft'], zeit: 0, kinder: true, mittel: [SCHRITT('balken', 'Bis zum Strich einschenken')], schwer: [SCHRITT('tipp', 'Eiswürfel dazu')] },
   { id: 'kaffee', name: 'Tasse Kaffee', preis: 3.3, teile: ['tasse'], zeit: 5, mittel: [], schwer: [SCHRITT('kreis', 'Bohnen mahlen'), SCHRITT('tipp', 'Siebträger andrücken')] },
   { id: 'espresso', name: 'Espresso', preis: 2.7, teile: ['tasse'], zeit: 5, variante: 'kaffee', mittel: [], schwer: [SCHRITT('kreis', 'Bohnen mahlen'), SCHRITT('tipp', 'Siebträger andrücken')] },
   { id: 'cappuccino', name: 'Cappuccino', preis: 3.7, teile: ['tasse', 'milchschaum'], zeit: 5, mittel: [SCHRITT('halten', 'Milch schäumen')], schwer: [SCHRITT('balken', 'Milchschaum-Herz gießen')] },
@@ -100,7 +100,7 @@ const ZUTATEN = {
   brezel: 'Brezel', pizzaboden: 'Pizzaboden', tomatensosse: 'Tomatensoße', mozzarella: 'Mozzarella', salami: 'Salami', pilze: 'Pilze', basilikum: 'Basilikum', spaghetti: 'Spaghetti',
   bolognese: 'Bolognese', parmesan: 'Parmesan', speck: 'Speck', eicreme: 'Ei-Käse-Creme', lasagne: 'Lasagne', reis: 'Risottoreis', bruehe: 'Brühe', kalb: 'Kalbsschnitzel',
   schinken: 'Schinken', salbei: 'Salbei', kartoffeln: 'Kartoffeln', lachs: 'Lachs', gemuese: 'Gemüse', schnitzel: 'Schnitzel', pommes: 'Pommes', ketchup: 'Ketchup',
-  tiramisu: 'Tiramisu', kakao: 'Kakao', eis: 'Eis', sahne: 'Sahne', eiswaffel: 'Waffel', brot: 'Brot', tomaten: 'Tomaten', oel: 'Olivenöl', nudeln: 'Suppennudeln',
+  tiramisu: 'Tiramisu', kakao: 'Kakao', eis: 'Eis', sahne: 'Sahne', eiswaffel: 'Waffel', brot: 'Brot', tomaten: 'Tomaten', oel: 'Olivenöl', nudeln: 'Nudeln',
   kuchenstueck: 'Kuchenstück', gabel: 'Gabel', strudel: 'Strudel', vanillesosse: 'Vanillesoße', waffelteig: 'Waffelteig', puderzucker: 'Puderzucker', broetchen: 'Brötchen',
   butter: 'Butter', marmelade: 'Marmelade', ei: 'Ei', pfannkuchen: 'Pfannkuchen', apfelmus: 'Apfelmus', schuessel: 'Schüssel', muesli: 'Müsli', joghurt: 'Joghurt', obst: 'Obst',
   flammteig: 'Flammkuchenteig', schmand: 'Schmand', zwiebeln: 'Zwiebeln', kaese: 'Käse', kaeseplatte: 'Käseplatte', kartoffelkorb: 'Kartoffelkorb', gurken: 'Gurken',

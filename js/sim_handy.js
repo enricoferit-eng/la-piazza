@@ -2,14 +2,14 @@
 // Das Kellner-Handy mit 5 Apps (Konzept Abschnitt 7) und die kleinen Dialoge im Spiel.
 const Handy = {
   offen: false, app: 'home', g: null, entwurf: null, kat: 'haupt', suche: '',
-  oeffne(app, g) { if (!T || T.rolle === 'koch') return; this.offen = true; this.app = app || 'home'; if (g !== undefined) this.g = g; this.zeig(); Ton.spiel('tipp'); },
+  oeffne(app, g) { if (!T || T.rolle === 'koch') return; this.offen = true; uiZurueckMerken(); this.app = app || 'home'; if (g !== undefined) this.g = g; this.zeig(); Ton.spiel('tipp'); },
   zu() { this.offen = false; $('#handy').hidden = true; if (this.g) this.g.zeigeWunsch = false; this.g = null; },
-  bestellung(g) { if (g.empfehlung && g.empfehlung.offen && g.wunsch.speisen.includes(g.empfehlung.sp)) { Dialoge.empfehlung(g, () => this.bestellung(g)); return; } this.g = g; g.zeigeWunsch = true; this.entwurf = { posten: {}, notiz: [], sitze: T.diffId !== 'schwer' }; const erst = g.wunsch.speisen[0]; this.kat = T.alter === 'mini' ? 'alle' : erst ? GERICHT[erst.id].kat : 'getraenk'; this.oeffne('bestellung', g); if (T.alter === 'mini') Vorlesen.sag('Tippe die Bilder an, die der Gast möchte.'); },
+  bestellung(g) { if (g.empfehlung && g.empfehlung.offen && g.wunsch.speisen.includes(g.empfehlung.sp)) { Dialoge.empfehlung(g, () => this.bestellung(g)); return; } this.g = g; g.zeigeWunsch = true; this.entwurf = { posten: {}, notiz: [], sitze: T.diffId !== 'schwer' }; const erst = g.wunsch.speisen[0]; this.kat = T.alter === 'mini' ? 'alle' : erst ? GERICHT[erst.id].kat : 'getraenk'; this.oeffne('bestellung', g); if (T.alter === 'mini') Vorlesen.sag('Tippe die Bilder an, die der Gast möchte.'); nonnaTipp('handyTipp', 'Wähle das Essen und tippe auf Senden.'); },   // B-022
   rechnung(g) { this.g = g; this.zahl = null; this.oeffne('rechnung', g); },
   zeig(nurWennNeu) {
     const box = $('#handy'), mini = T.alter === 'mini';
     let html = '';
-    const kopf = (titel, zurueck = true) => `<div class="handy-kopf">${zurueck ? '<button class="zurueck" data-app="home">‹</button>' : ''}<b>${titel}</b><button class="zu" id="hZu">✕</button></div>`;
+    const kopf = (titel, zurueck = true) => `<div class="handy-kopf">${zurueck ? '<button class="zurueck" data-app="home">‹</button>' : '<span class="kopf-platz"></span>'}<b>${titel}</b><button class="zu" id="hZu">✕</button></div>`;
     if (this.app === 'home') {
       const n = {
         tischplan: WELT.tische.filter(t => istMeinRevier(t.revier) && tischFarbe(t) === 'hilfe').length,
@@ -32,7 +32,7 @@ const Handy = {
       if (!bereiche.includes(this.planBereich)) this.planBereich = bereiche[0];
       const ein = T.rolle === 'manager' ? einweisungHtml('tischplan', T.K) : '';
       html = kopf('Tischplan') + ein + (((bereiche.length > 1 ? `<div class="tp-reiter">${bereiche.map(r => { const n = WELT.tische.filter(t => t.karte === r && tischFarbe(t) === 'hilfe').length; return `<button class="${r === this.planBereich ? 'an' : ''}" data-tpb="${r}">${esc(planName(r))}${n ? `<i class="badge">${n}</i>` : ''}</button>`; }).join('')}</div>` : '') +
-        tischplanHtml(this.planBereich) + `<div class="legende"><i class="gruen"></i>frei <i class="blau"></i>besetzt <i class="gelb"></i>braucht dich <i class="lila"></i>reserviert <i class="grau"></i>schmutzig</div><div id="tInfo" class="klein"></div>`));
+        tischplanHtml(this.planBereich) + `<div class="legende"><span class="lg"><i class="gruen"></i>frei</span> <span class="lg"><i class="blau"></i>besetzt</span> <span class="lg"><i class="gelb"></i>braucht dich</span> <span class="lg"><i class="lila"></i>reserviert</span> <span class="lg"><i class="grau"></i>schmutzig</span></div><div id="tInfo" class="klein"></div>`));
     }
     if (this.app === 'bestellung') {
       const g = this.g;
@@ -48,12 +48,12 @@ const Handy = {
         const summe = Object.values(E.posten).reduce((s, p) => s + p.menge, 0);
         // Was die Gäste möchten, pro Person. Bild antippen zeigt den Namen.
         const proPerson = g.mitglieder.filter(m => (m.bestellt || []).length);
-        const wunschZeile = `<div class="wunschzeile"><div class="wtitel">Das möchten die Gäste (Bild antippen):</div>${proPerson.length ? proPerson.map((m, i) => `<div class="wp"><span class="wer">${i + 1}</span>${m.bestellt.map(id => `<button data-zeig="${id}" title="${esc(GERICHT[id].name)}">${IMG(speiseBild(id))}</button>`).join('')}<span class="wname">${esc(m.bestellt.map(id => GERICHT[id].name).join(' + '))}</span></div>`).join('') : wunschListe(g.wunsch).map(w => `<div class="wp"><button data-zeig="${w.id}" title="${esc(GERICHT[w.id].name)}">${IMG(speiseBild(w.id))}</button>${w.menge > 1 ? '×' + w.menge : ''}<span class="wname">${esc(GERICHT[w.id].name)}</span></div>`).join('')}</div>`;
+        const wunschZeile = `<div class="wunschzeile"><div class="wtitel">Das möchten die Gäste (Bild antippen = größer):</div>${proPerson.length ? proPerson.map((m, i) => `<div class="wp"><span class="wer">${i + 1}</span>${m.bestellt.map(id => `<button data-zeig="${id}" title="${esc(GERICHT[id].name)}">${IMG(speiseBild(id))}</button>`).join('')}<span class="wname">${esc(m.bestellt.map(id => GERICHT[id].name).join(' + '))}</span></div>`).join('') : wunschListe(g.wunsch).map(w => `<div class="wp"><button data-zeig="${w.id}" title="${esc(GERICHT[w.id].name)}">${IMG(speiseBild(w.id))}</button>${w.menge > 1 ? '×' + w.menge : ''}<span class="wname">${esc(GERICHT[w.id].name)}</span></div>`).join('')}</div>`;
         html = kopf('Bestellung ' + g.tisch) + wunschZeile +
           (T.alter === 'profi' ? `<input class="suche" id="hSuche" placeholder="Suchen …" value="${esc(this.suche)}">` : '') +
           (haeufig.length ? `<div class="schnell">${haeufig.map(id => `<button data-plus="${id}">${IMG(speiseBild(id))}</button>`).join('')}</div>` : '') +
           `<div class="kats">${kats.map(k => { const fehlt = leuchten && Object.keys(wunsch).some(id => (GERICHT[id].kat === k[0]) && (E.posten[id] ? E.posten[id].menge : 0) < wunsch[id]); return `<button class="${this.kat === k[0] ? 'an' : ''}" data-kat="${k[0]}">${k[1]}${fehlt ? ' <i class="punkt"></i>' : ''}</button>`; }).join('')}</div>
-          <div class="gerichte ${mini ? 'gross' : ''}">${liste.map(d => { const m = E.posten[d.id] ? E.posten[d.id].menge : 0; return `<div class="gericht ${leuchten && wunsch[d.id] && m < wunsch[d.id] ? 'leuchten' : ''} ${m ? 'gewaehlt' : ''}"><button class="g-bild" data-plus="${d.id}">${IMG(speiseBild(d.id))}${m ? `<i class="badge">${m}</i>` : ''}</button>${mini ? '' : `<span>${esc(d.name)}</span><span class="preis">${geld(postenPreis(d.id, 1))}${d.proPerson ? ' p. P.' : ''}</span><div class="pm"><button data-minus="${d.id}">−</button><button data-plus="${d.id}">+</button></div>`}</div>`; }).join('')}</div>` +
+          <div class="gerichte ${mini ? 'gross' : ''}">${liste.map(d => { const m = E.posten[d.id] ? E.posten[d.id].menge : 0; return `<div class="gericht ${leuchten && wunsch[d.id] && m < wunsch[d.id] ? 'leuchten' : ''} ${m ? 'gewaehlt' : ''}"><button class="g-bild" data-plus="${d.id}">${IMG(speiseBild(d.id))}${m ? `<i class="badge">${m}</i>` : ''}</button>${mini ? '' : `<span>${esc(d.name)}</span><span class="preis">${geld(postenPreis(d.id, 1))}${d.proPerson ? ' p. P.' : ''}</span><div class="pm"><button data-minus="${d.id}">−</button><button data-plus="${d.id}" class="${m >= 9 ? 'voll9' : ''}" ${m >= 9 ? 'aria-disabled="true"' : ''}>+</button></div>`}</div>`; }).join('')}</div>` +
           (!mini && T.diffId !== 'leicht' ? `<div class="notiz"><b>Sonderwunsch (Notiz):</b> ${SONDERWUENSCHE.map(s => `<button class="chip ${E.notiz.includes(s.id) ? 'an' : ''}" data-notiz="${s.id}">${s.text}</button>`).join('')}</div>` : '') +
           (T.diffId === 'schwer' && !mini ? `<label class="klein"><input type="checkbox" id="hSitze" ${E.sitze ? 'checked' : ''}> Sitzplätze (1–${g.n}) eingetragen</label>` : '') +
           `<button class="knopf gruen senden" id="hSenden" ${summe ? '' : 'disabled'}>${mini ? '➜' : 'Senden (' + summe + ')'}</button>`;
@@ -95,7 +95,7 @@ const Handy = {
     $$('[data-app]', box).forEach(b => b.onclick = () => { if (b.dataset.app.startsWith('c_')) { this.zu(); Ton.spiel('tipp'); Tablet.oeffne(b.dataset.app.slice(2)); return; } this.app = b.dataset.app; if (this.app === 'bestellung' && (!this.g || this.g.zustand !== 'bestellen')) { const g = T.gruppen.find(g => g.zustand === 'bestellen' && istMeinRevier(g.revier) && abst(g.x, g.y, T.spieler.x, T.spieler.y) < 40); if (g) return this.bestellung(g); } if (this.app === 'rechnung' && (!this.g || this.g.zustand !== 'zahlen')) { const g = T.gruppen.find(g => g.zustand === 'zahlen' && istMeinRevier(g.revier) && abst(g.x, g.y, T.spieler.x, T.spieler.y) < 40); this.g = g || null; } Ton.spiel('tipp', 0.5); this.zeig(); });
     $$('[data-zeig]', box).forEach(b => b.onclick = () => HUD.speise(b.dataset.zeig));
     $$('[data-kat]', box).forEach(b => b.onclick = () => { this.kat = b.dataset.kat; this.suche = ''; this.zeig(); });
-    $$('[data-plus]', box).forEach(b => b.onclick = () => { const id = b.dataset.plus, g = this.g; const w = wunschListe(g.wunsch).find(x => x.id === id); E.posten[id] = E.posten[id] || { id, menge: 0, personen: w && w.personen || (GERICHT[id].proPerson ? g.n - g.mitglieder.filter(m => m.kind).length : 1) }; E.posten[id].menge++; Ton.spiel('tipp', 0.5); this.zeig(); });
+    $$('[data-plus]', box).forEach(b => b.onclick = () => { const id = b.dataset.plus, g = this.g; const w = wunschListe(g.wunsch).find(x => x.id === id); E.posten[id] = E.posten[id] || { id, menge: 0, personen: w && w.personen || (GERICHT[id].proPerson ? g.n - g.mitglieder.filter(m => m.kind).length : 1) }; if (E.posten[id].menge >= 9) return; E.posten[id].menge++; Ton.spiel('tipp', 0.5); this.zeig(); });   // B-038: höchstens 9 pro Gericht
     $$('[data-minus]', box).forEach(b => b.onclick = () => { const id = b.dataset.minus; if (E.posten[id]) { E.posten[id].menge--; if (E.posten[id].menge <= 0) delete E.posten[id]; } this.zeig(); });
     $$('[data-notiz]', box).forEach(b => b.onclick = () => { const id = b.dataset.notiz, i = E.notiz.indexOf(id); if (i >= 0) E.notiz.splice(i, 1); else E.notiz.push(id); this.zeig(); });
     const s = $('#hSuche', box); if (s) s.oninput = () => { this.suche = s.value; const pos = s.selectionStart; this.zeig(); const n = $('#hSuche'); n.focus(); n.setSelectionRange(pos, pos); };
@@ -128,7 +128,7 @@ const Handy = {
       h += `<p>Der Gast gibt dir <b>${geld(Z.schein)}</b>. Wechselgeld: ${hatUp('kopfrechnen') ? '<b>' + geld(wechsel) + '</b>' : '?'}</p>
         <div class="geldfeld">${werte.map(w => `<button class="geld ${w >= 5 ? 'schein' : 'muenzchen'}" data-g="${w}">${w < 1 ? Math.round(w * 100) + ' ct' : w + ' €'}</button>`).join('')}</div>
         <div class="reihe"><button class="knopf klein grau" id="rNull">Zurücksetzen</button></div>
-        <p class="klein">Rechnung ${geld(betrag)} · Gast gibt ${geld(Z.schein)} · Wechselgeld = ${geld(Z.schein)} − ${geld(betrag)}</p>
+        <p class="klein">Rechnung ${geld(betrag).replace(' €', '&nbsp;€')} · Gast gibt ${geld(Z.schein).replace(' €', '&nbsp;€')} · Wechselgeld = ${geld(Z.schein).replace(' €', '&nbsp;€')} − ${geld(betrag).replace(' €', '&nbsp;€')}</p>
         <p>Du gibst zurück: <b>${geld(gegeben)}</b> ${gegeben === 0 ? '' : Math.abs(gegeben - wechsel) < 0.001 ? '<b class="plus">✓ passt genau</b>' : gegeben < wechsel ? '<b class="minus">noch zu wenig</b>' : '<b class="minus">zu viel</b>'}</p>
         <button class="knopf gruen senden" id="rBon">Bon drucken</button>`;
       return h;
@@ -148,8 +148,9 @@ const Handy = {
       const betrag = rechnungsBetrag(g), wechsel = Math.round((Z.schein - betrag) * 100) / 100, gegeben = Math.round(Z.gegeben.reduce((a, b) => a + b, 0) * 100) / 100;
       const diff = Math.round((gegeben - wechsel) * 100) / 100;
       if (Math.abs(diff) > 0.001 && T.alter === 'junior') { meldung(diff > 0 ? 'Das ist zu viel Wechselgeld. Nochmal zählen.' : 'Da fehlt noch Wechselgeld.', 'ausruf'); return; }
-      if (Math.abs(diff) > 0.001) meldung('Das Wechselgeld stimmt nicht. Es fehlen ' + geld(Math.abs(diff)) + ' in der Kasse.', 'ausruf');
-      fertig({ betrag, differenz: -Math.abs(diff) });
+      // B-028: Meldung in die richtige Richtung; nur zu viel Zurückgegebenes fehlt in der Kasse
+      if (diff < -0.001) meldung('Du hast zu wenig zurückgegeben.', 'ausruf'); else if (diff > 0.001) meldung('Du hast zu viel zurückgegeben, es fehlen ' + geld(diff) + ' in der Kasse.', 'ausruf');
+      fertig({ betrag, differenz: diff > 0.001 ? -diff : 0 });
     };
   },
 };
@@ -158,7 +159,7 @@ function zufIntFest(s, a, b) { const x = Math.sin(s * 99.13) * 10000; return a +
 // ---------- Dialoge ----------
 const Dialoge = {
   blockiert: false,
-  zeig(html, cls = '') { const d = $('#dialog'); d.innerHTML = `<div class="karte ${cls}">${html}</div>`; d.hidden = false; this.blockiert = true; return d; },
+  zeig(html, cls = '') { uiZurueckMerken(); const d = $('#dialog'); d.innerHTML = `<div class="karte ${cls}">${html}</div>`; d.hidden = false; this.blockiert = true; return d; },
   zu() { $('#dialog').hidden = true; this.blockiert = false; },
   keinPlatz(g) {
     const andere = Object.values(WELT.reviere).filter(R => R.id !== g.revier && !R.zu && offenUm(R.id, T.uhr) && WELT.tische.some(t => t.revier === R.id && tischPasst(t, g.n) && (t.art !== 'bubble' || g.n >= BUBBLE_AB_PERSONEN)));
@@ -174,6 +175,13 @@ const Dialoge = {
     };
     const an = $('#dAnders'); if (an) an.onclick = () => { const R = andere[0]; g.revier = R.id; g.meins = istMeinRevier(R.id); const p = warteplatz(R.id); g.pfad = weg(g.x, g.y, p[0], p[1]); g.zustand = 'kommt'; T.auswahl = null; this.zu(); meldung(g.name + ' geht in ' + R.name + '.', 'haus'); };
     $('#dWeg').onclick = () => { T.stats.weggeschickt++; g.zustand = 'geht'; const U = KARTEN.umgebung; g.pfad = weg(g.x, g.y, U.strassenpunkt[0], U.strassenpunkt[1] + 10); T.auswahl = null; this.zu(); };
+    $('#dAbbr').onclick = () => this.zu();
+  },
+  // B-010: Schicht: ein Dialog für alle wartenden Gruppen ohne Tisch
+  keinPlatzSchicht(gs) {
+    this.zeig(`<h2>${IMG('ui/frage', 'ico')} Gerade sind alle Tische besetzt.</h2><p>${gs.length === 1 ? '1 Gruppe wartet.' : gs.length + ' Gruppen warten.'}</p>
+      <div class="spalte"><button class="knopf grau" id="dWeg">Gäste freundlich wegschicken</button><button class="knopf gruen" id="dAbbr">Warten lassen</button></div>`);
+    $('#dWeg').onclick = () => { const U = KARTEN.umgebung; for (const g of gs) { if (g.tisch || g.zustand === 'geht') continue; T.stats.weggeschickt++; g.zustand = 'geht'; g.pfad = weg(g.x, g.y, U.strassenpunkt[0], U.strassenpunkt[1] + 10); } T.auswahl = null; this.zu(); };
     $('#dAbbr').onclick = () => this.zu();
   },
   schaetzung(g) { const essen = T.gruppen.filter(x => x.revier === g.revier && ['isst', 'zahlen'].includes(x.zustand)).length; return essen ? 5 : T.gruppen.some(x => x.revier === g.revier && x.zustand === 'wartetEssen') ? 15 : 25; },
@@ -244,7 +252,7 @@ function tischplanHtml(rid) {
     else if (t.rect) ({ x0, y0, x1, y1 } = t.rect);
     else { const bb = tischBox(t); [x0, y0, x1, y1] = bb; }
     const r = tischReserviertFuer(t), rund = t.art === 'bubble' || t.art === 'raute' || !!t.rund || (t.art === 'marmor' && (t.teile || []).length < 2);
-    return `<button class="tp-tisch ${farbe[tischFarbe(t)]} ${rund ? 'rund' : ''}" data-tinfo="${t.id}" style="left:${pc(x0 - 3 - b.x, b.w)};top:${pc(y0 - 3 - b.y, b.h)};width:${pc(x1 - x0 + 6, b.w)};height:${pc(y1 - y0 + 6, b.h)}"><b>${t.id}</b><span>${t.plaetze}${r ? ' · ' + uhrText(r.uhr) : ''}</span></button>`;
+    return `<button class="tp-tisch ${farbe[tischFarbe(t)]} ${rund ? 'rund' : ''}" data-tinfo="${t.id}" style="left:${pc(x0 - 3 - b.x, b.w)};top:${pc(y0 - 3 - b.y, b.h)};width:${pc(x1 - x0 + 6, b.w)};height:${pc(y1 - y0 + 6, b.h)}"><b>${t.id}</b>${t.plaetze <= 2 && !r ? '' : `<span>${t.plaetze}${r ? ' · ' + uhrText(r.uhr) : ''}</span>`}</button>`;   // B-050: kleine Tische nur „P5“
   }).join('');
   return `<div class="tp-karte" style="aspect-ratio:${b.w} / ${b.h};background-image:url(${bereichBild(rid)})">${tische}</div>`;
 }

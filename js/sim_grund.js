@@ -45,28 +45,39 @@ const EIN = Object.assign({
   textGross: false, saison: 'auto', erstStart: true,
   eltern: { code: '', sperre: false, limitMin: 0, pauseMin: 30, heute: { datum: '', sek: 0 } },
 }, Speicher.lies('einstellungen', {}));
+if (!EIN.ton || typeof EIN.ton !== 'object' || Array.isArray(EIN.ton)) EIN.ton = { gesamt: 0.8, musik: 0.5, stimmen: 1, geraeusche: 0.8, vorlesen: false };   // B-018: kaputte Ton-Einstellung: Standardwerte
 function speichereEin() { Speicher.schreib('einstellungen', EIN); }
 
 // ---------- Ton ----------
 const Ton = {
-  ctx: null, puffer: {}, musikEl: null, musikName: '',
+  ctx: null, puffer: {}, musikEl: null, musikName: '', getippt: false, musikWunsch: null,
   init() {
+    if (!this.getippt) { this.getippt = true; if (this.musikWunsch) this.musik(this.musikWunsch); }   // B-008: Musik erst nach dem ersten Fingertipp laden
     if (this.ctx) return;
     try { this.ctx = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) { return; }
-    ['glocke', 'muenzen', 'tipp', 'pling', 'warnung', 'erfolg', 'brutzeln', 'schneiden', 'bon'].forEach(n =>
+    this.ladeZeit = performance.now(); this.laden();
+  },
+  // B-045: Geräusche laden; fehlt beim Abspielen eines, wird einmal nachgeladen
+  laden() {
+    ['glocke', 'muenzen', 'tipp', 'pling', 'warnung', 'erfolg', 'brutzeln', 'schneiden', 'bon'].filter(n => !this.puffer[n]).forEach(n =>
       fetch('assets/piazza/ton/' + n + '.mp3').then(r => r.arrayBuffer()).then(b => this.ctx.decodeAudioData(b)).then(p => { this.puffer[n] = p; }).catch(() => {}));
   },
   spiel(n, lautst = 1) {
+    if (this.ctx && !this.puffer[n] && !this.nochmalGeladen && performance.now() - this.ladeZeit > 5000) { this.nochmalGeladen = true; this.laden(); }
     if (!this.ctx || !this.puffer[n]) return;
     const v = EIN.ton.gesamt * EIN.ton.geraeusche * lautst; if (v <= 0) return;
     const q = this.ctx.createBufferSource(), g = this.ctx.createGain(); q.buffer = this.puffer[n]; g.gain.value = v; q.connect(g).connect(this.ctx.destination); q.start();
   },
   musik(name) {
+    if (!this.getippt) { this.musikWunsch = name || null; return; }   // B-008: noch kein Fingertipp: merken, nichts laden
     if (!this.musikEl) { this.musikEl = new Audio(); this.musikEl.loop = true; }
     if (name && this.musikName !== name) { this.musikName = name; this.musikEl.src = 'assets/piazza/ton/' + name + '.mp3'; }
     this.musikEl.volume = klemm(EIN.ton.gesamt * EIN.ton.musik * 0.6, 0, 1);
     if (name && this.musikEl.volume > 0) this.musikEl.play().catch(() => {}); else if (!name) this.musikEl.pause();
   },
+  // B-019: App im Hintergrund: Musik anhalten, Geräusche schlafen legen; zurück: nur weiter, wenn die Musik an war und lief
+  weg() { this.musikLief = !!(this.musikEl && !this.musikEl.paused); if (this.musikEl) this.musikEl.pause(); if (this.ctx && this.ctx.suspend) this.ctx.suspend().catch(() => {}); },
+  zurueck() { if (this.ctx && this.ctx.resume) this.ctx.resume().catch(() => {}); if (this.musikLief && this.musikEl && EIN.ton.gesamt * EIN.ton.musik > 0) this.musikEl.play().catch(() => {}); this.musikLief = false; },
   tempo(t) { if (this.musikEl) this.musikEl.playbackRate = t; },
   lautstaerke() { if (this.musikEl) this.musikEl.volume = klemm(EIN.ton.gesamt * EIN.ton.musik * 0.6, 0, 1); },
 };

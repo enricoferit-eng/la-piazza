@@ -8,11 +8,13 @@ const Kamera = {
   sicht() { return { x: this.x, y: this.y, w: BW / this.zoom, h: BH / this.zoom }; },
   minZoom() { return this.zoom; },
   grenzen() { const og = T && T.spieler && ebene(T.spieler.x) === 'og'; return og ? [690, 545, 906, 835] : [0, 0, 680, 960]; },
-  klemmen() { if (typeof WELT === 'undefined' || !WELT.w) return; this.zoom = klemm(Math.min(BW / 300, BH / 230), 2.4, 4.2); const v = this.sicht(), [a, b, c, d] = this.grenzen(); const ro = 100 / this.zoom, ru = 120 / this.zoom, rs = 60 / this.zoom;   // Rand, damit Tische unter Uhr, Aufgaben und Tablett hervorgeschoben werden können
+  // B-005: Handy hochkant (schmaler als 600 px), im Erdgeschoss: weiter herausgezoomt, nicht unter den Gehweg, Spieler auf 40 % Höhe
+  hoch() { return BH > BW && BW < 600 && !(T && T.spieler && ebene(T.spieler.x) === 'og'); },
+  klemmen() { if (typeof WELT === 'undefined' || !WELT.w) return; const hoch = this.hoch(); this.zoom = hoch ? klemm(BW / 360, 1.0, 4.2) : klemm(Math.min(BW / 300, BH / 230), 2.4, 4.2); const v = this.sicht(), [a, b, c, d] = this.grenzen(); const ro = 100 / this.zoom, ru = hoch ? 0 : 120 / this.zoom, rs = 60 / this.zoom;   // Rand, damit Tische unter Uhr, Aufgaben und Tablett hervorgeschoben werden können
     this.x = v.w >= c - a ? (a + c) / 2 - v.w / 2 : klemm(this.x, a - rs, c - v.w + rs); this.y = v.h >= d - b ? (b + d) / 2 - v.h / 2 : klemm(this.y, b - ro, d - v.h + ru); },
   aufSpieler(sofort) { if (!T) return; this.folgen = true; this.klemmen(); const v = this.sicht(); this.x = T.spieler.x - v.w / 2; this.y = T.spieler.y - v.h / 2; this.klemmen(); },
   schritt(dt) { if (!T || !this.folgen) return; const v = this.sicht(), hin = T.kameraHin && performance.now() < T.kameraHin.bis ? T.kameraHin : null;   // Hochformat: kurz zur neu gesetzten Gruppe schwenken
-    const zx = (hin ? hin.x : T.spieler.x) - v.w / 2, zy = (hin ? hin.y : T.spieler.y) - v.h * 0.55; this.x += (zx - this.x) * Math.min(1, dt * 3); this.y += (zy - this.y) * Math.min(1, dt * 3); this.klemmen(); },
+    const zx = (hin ? hin.x : T.spieler.x) - v.w / 2, zy = (hin ? hin.y : T.spieler.y) - v.h * (this.hoch() ? 0.4 : 0.55); this.x += (zx - this.x) * Math.min(1, dt * 3); this.y += (zy - this.y) * Math.min(1, dt * 3); this.klemmen(); },
   zuWelt(px, py) { return [this.x + px / this.zoom, this.y + py / this.zoom]; },
   zuBild(wx, wy) { return [(wx - this.x) * this.zoom, (wy - this.y) * this.zoom]; },
 };
@@ -81,15 +83,15 @@ function icon(c, k, x, y, s) { const im = bild(k); if (im) c.drawImage(im, x - s
 function sprechblase(c, x, y, w, h) { c.save(); c.shadowColor = 'rgba(0,0,0,.25)'; c.shadowBlur = 3; c.shadowOffsetY = 1; c.fillStyle = '#FFFFFF'; rr(c, x - w / 2, y - h, w, h, 4); c.fill(); c.beginPath(); c.moveTo(x - 3, y - 0.5); c.lineTo(x + 3, y - 0.5); c.lineTo(x, y + 4); c.closePath(); c.fill(); c.restore(); }
 const WENIG_BEWEGUNG = matchMedia('(prefers-reduced-motion: reduce)');   // „Bewegung reduzieren“: Ausrufezeichen steht still statt zu blinken
 function geduldSmiley(c, g, x, y) {
-  const P = geduldMax(g), r = g.geduldT / P, k = r < 0.5 ? 'ui/smiley_gruen' : r < 1 ? 'ui/smiley_gelb' : 'ui/smiley_rot';
+  const P = geduldMax(g), r = g.geduldT / P, gelbAb = SCHICHT.geduldAbzug[1][0], k = r < gelbAb ? 'ui/smiley_gruen' : r < 1 ? 'ui/smiley_gelb' : 'ui/smiley_rot';
   // Ring zeigt die Geduld auch als Form (nicht nur Farbe)
   c.save(); c.lineWidth = 1.6; c.strokeStyle = 'rgba(0,0,0,.25)'; c.beginPath(); c.arc(x, y, 5.6, 0, 7); c.stroke();
-  c.strokeStyle = r < 0.5 ? '#3BB54A' : r < 1 ? '#F5B800' : '#E53935'; c.beginPath(); c.arc(x, y, 5.6, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - Math.min(1, r % 1.0001 || (r >= 1 ? 1 : 0))), false); c.stroke(); c.restore();
+  c.strokeStyle = r < gelbAb ? '#3BB54A' : r < 1 ? '#F5B800' : '#E53935'; c.beginPath(); c.arc(x, y, 5.6, -Math.PI / 2, -Math.PI / 2 + Math.PI * 2 * (1 - Math.min(1, r % 1.0001 || (r >= 1 ? 1 : 0))), false); c.stroke(); c.restore();
   icon(c, k, x, y, 9);
   if (r >= 1 && (WENIG_BEWEGUNG.matches || Math.floor(performance.now() / 300) % 2)) icon(c, 'ui/ausruf', x + 8, y - 4, 6);
 }
 // Räume: Nur der Raum, in dem man gerade ist, ist offen. Die anderen liegen unter dem Dach (oder sind im Garten abgedunkelt).
-const RAEUME = [{ id: 'cafe', karten: ['cafe'], name: 'Café Schwarzes Kloster', innen: true }, { id: 'nebenraum', karten: ['nebenraum', 'durchgang_neben'], name: 'Nebenraum', innen: true }, { id: 'piazza', karten: ['piazza'], name: 'La Piazza', innen: true }, { id: 'garten', karten: ['garten_winter', 'garten_sommer'], name: 'Garten', innen: false }, { id: 'cafe_kueche', karten: ['cafe_kueche'], name: 'Café-Küche', innen: true }, { id: 'og_kueche', karten: ['og_kueche'], name: 'Küche', innen: true }, { id: 'og', karten: ['og'], name: 'Obergeschoss', innen: true }];
+const RAEUME = [{ id: 'cafe', karten: ['cafe'], name: 'Café Sonnenschein', innen: true }, { id: 'nebenraum', karten: ['nebenraum', 'durchgang_neben'], name: 'Nebenraum', innen: true }, { id: 'piazza', karten: ['piazza'], name: 'La Piazza', innen: true }, { id: 'garten', karten: ['garten_winter', 'garten_sommer'], name: 'Garten', innen: false }, { id: 'cafe_kueche', karten: ['cafe_kueche'], name: 'Café-Küche', innen: true }, { id: 'og_kueche', karten: ['og_kueche'], name: 'Küche', innen: true }, { id: 'og', karten: ['og'], name: 'Obergeschoss', innen: true }];
 function raumVon(x, y) { const rs = RAEUME.slice().sort((a, b) => (b.id.includes('kueche') ? 1 : 0) - (a.id.includes('kueche') ? 1 : 0)); for (const R of rs) for (const kid of R.karten) { const k = KARTEN[kid]; if (k && k.poly && inPoly(x, y, k.poly) && (kid !== 'garten_winter' || WELT.saison !== 'sommer') && (kid !== 'garten_sommer' || WELT.saison === 'sommer')) return R.id; } return null; }
 function raumOffen(x, y) { return true; }
 // Noch nicht freigeschaltete Bereiche: Schloss und ab welchem Level (über dem Dach, damit man es immer sieht)
@@ -105,7 +107,8 @@ function zeichneSperren(c) {
     c.restore();
     c.save(); c.fillStyle = '#D8433B'; c.beginPath(); c.arc(cx, cy - 10, 7, 0, 7); c.fill(); c.strokeStyle = '#fff'; c.lineWidth = 1.2; c.stroke(); c.restore();
     icon(c, 'ui/schloss', cx, cy - 10, 8);
-    c.save(); c.font = '700 5.5px Fredoka, sans-serif'; c.textAlign = 'center'; c.lineWidth = 2; c.strokeStyle = '#2B2118'; c.fillStyle = '#FFE08A'; const txt = 'ab Level ' + levelFuerStufe(R.frei); c.strokeText(txt, cx, cy + 12); c.fillText(txt, cx, cy + 12); c.restore();
+    c.save(); c.font = '700 5.5px Fredoka, sans-serif'; c.textAlign = 'center'; c.lineWidth = 2; c.strokeStyle = '#2B2118'; c.fillStyle = '#FFE08A'; const txt = 'ab Level ' + levelFuerStufe(R.frei); if (levelVon(T.K) >= levelFuerStufe(R.frei) - 1) { c.strokeText(txt, cx, cy + 12); c.fillText(txt, cx, cy + 12); }   // B-025: „ab Level …“ erst ein Level vorher zeigen
+    c.restore();
   }
   for (const R of Object.values(WELT.reviere)) {
     if (!(R.frei > T.K.stufe) || R.zu) continue;
@@ -114,7 +117,8 @@ function zeichneSperren(c) {
     const mx = gross.x + gross.w / 2, my = gross.y + gross.h / 2, txt = R.name + ' ab Level ' + levelFuerStufe(R.frei);
     c.save(); c.fillStyle = 'rgba(20,25,40,.55)'; rr(c, mx - 60, my - 22, 120, 40, 8); c.fill(); c.restore();
     icon(c, 'ui/schloss', mx, my - 8, 16);
-    c.save(); c.font = '700 7px Fredoka'; c.textAlign = 'center'; c.fillStyle = '#FFE08A'; c.fillText(txt, mx, my + 11); c.restore();
+    c.save(); c.font = '700 7px Fredoka'; c.textAlign = 'center'; c.fillStyle = '#FFE08A'; c.fillText(levelVon(T.K) >= levelFuerStufe(R.frei) - 1 ? txt : R.name, mx, my + 11);   // B-025
+    c.restore();
   }
 }
 function zeichneDaecher(c, dt) {
@@ -223,7 +227,14 @@ function zeichneService(dt) {
     if (sym) { sprechblase(c, x, y - 3, 13, 12); icon(c, sym, x, y - 9, 9); }
     if (T.schicht && WARTE_ZUSTAENDE.includes(g.zustand)) geduldSmiley(c, g, x + 12, y - 9);   // sanfte Geduld (Schicht)
     // Wer hat was bestellt? Beim Bestellen über jeder Person ihre Wünsche, beim Warten die Sachen, die sie noch bekommt
-    const personenBlasen = liste => { for (const m of g.mitglieder) { const l = liste(m) || []; if (!l.length) continue; const n = Math.min(4, l.length), w = 11 * n + 4, by = m.y - (m.kind ? 21 : 26); sprechblase(c, m.x, by, w, 13); l.slice(0, 4).forEach((id, i) => { const ix = m.x - w / 2 + 7.5 + i * 11, iy = by - 6.5; icon(c, speiseBild(id), ix, iy, 10); BLASEN_TREFFER.push({ x: ix, y: iy, r: 6, id }); }); } };
+    const personenBlasen = liste => {
+      // B-034: Blasen nebeneinander mit 6 Abstand statt übereinander (Gruppe bleibt in der Mitte)
+      const bl = []; for (const m of g.mitglieder) { const l = liste(m) || []; if (!l.length) continue; const n = Math.min(4, l.length); bl.push({ l, x: m.x, w: 11 * n + 4, by: m.y - (m.kind ? 21 : 26) }); }
+      bl.sort((a, b) => a.x - b.x); const mitte = bl.reduce((s, b) => s + b.x, 0) / (bl.length || 1);
+      for (let i = 1; i < bl.length; i++) { const p = bl[i - 1], q = bl[i], min = p.x + p.w / 2 + 6 + q.w / 2; if (q.x < min) q.x = min; }
+      const dx = mitte - bl.reduce((s, b) => s + b.x, 0) / (bl.length || 1); for (const b of bl) b.x += dx;
+      for (const b of bl) { const { l, w, by } = b; sprechblase(c, b.x, by, w, 13); l.slice(0, 4).forEach((id, i) => { const ix = b.x - w / 2 + 7.5 + i * 11, iy = by - 6.5; icon(c, speiseBild(id), ix, iy, 10); BLASEN_TREFFER.push({ x: ix, y: iy, r: 6, id }); }); }
+    };
     if (g.zeigeWunsch && g.wunsch) { if (g.mitglieder.some(m => m.bestellt)) personenBlasen(m => m.bestellt); else { const l = wunschListe(g.wunsch), w = 10 * Math.min(6, l.length) + 6; sprechblase(c, x, y - 16, w, 13); l.slice(0, 6).forEach((p, i) => { icon(c, speiseBild(p.id), x - w / 2 + 8 + i * 10, y - 22.5, 9); if (p.menge > 1) { c.fillStyle = '#E0663A'; c.font = '700 5px Fredoka'; c.fillText('×' + p.menge, x - w / 2 + 11 + i * 10, y - 18); } }); if (g.wunsch.sonder.length) { c.fillStyle = '#D8433B'; c.font = '700 5px Fredoka, sans-serif'; c.textAlign = 'center'; c.fillText(g.wunsch.sonder.map(s => s.text).join(', '), x, y - 31); } }
       if (g.wunsch.sonder.length) { c.fillStyle = '#D8433B'; c.font = '700 5px Fredoka, sans-serif'; c.textAlign = 'center'; c.fillText(g.wunsch.sonder.map(s => s.text).join(', '), x, y - 4); } }
     else if (sitzt && g.zustand === 'wartetEssen') personenBlasen(m => m.offen);
@@ -308,7 +319,7 @@ function weltTippen(px, py) {
   for (const A of Object.values(WELT.ausgaben)) if (abst(A.x, A.y - 4, x, y) < 16 && A.teller.length) { spielerZiel({ typ: 'ausgabe', ref: A.id }); return; }
   for (const [id, A] of Object.entries(WELT.theken)) if (abst(A.x, A.y, x, y) < 18) { spielerZiel({ typ: 'theke', ref: id }); return; }
   const f = T.flecken.find(f => abst(f.x, f.y, x, y) < 12); if (f) { spielerZiel({ typ: 'fleck', ref: f }); return; }
-  let tb = null; bd = 1e9; for (const t of WELT.tische) { const d = abst(t.x, t.y, x, y); if (d < t.r + 6 && d < bd) { bd = d; tb = t; } }
+  let tb = null; bd = 1e9; for (const t of WELT.tische) { const d = abst(t.x, t.y - 12, x, y); if (d < Math.max(t.r + 6, 28) && d < bd) { bd = d; tb = t; } }   // B-017: Tipp-Fläche etwas über dem Tisch, mindestens 28
   if (tb) { tischAntippen(tb); return; }
   if (begehbar(x, y)) { T.auswahl = null; spielerZiel({ typ: 'gehen', x, y }); }
 }
@@ -361,14 +372,29 @@ function takt(t) {
   const dt = Math.min(0.1, (t - letzteZeit) / 1000); letzteZeit = t;
   if (SPIEL.ansicht === 'spiel' && T && !T.vorbereitung) {
     try {   // ein Fehler im Spielschritt darf das Spiel nicht einfrieren
-      tagSchritt(dt);
+      // B-046: jeder Teil für sich, damit ein Fehler die anderen nicht mitreißt
+      taktSicher('tagSchritt', () => tagSchritt(dt));
       if (!T) { requestAnimationFrame(takt); return; }
-      Kamera.schritt(dt);
-      zeichneService(dt);
-      HUD.zeichne();
-      Eltern.tick(dt);
+      taktSicher('Kamera', () => Kamera.schritt(dt));
+      taktSicher('zeichneService', () => zeichneService(dt));
+      taktSicher('HUD', () => HUD.zeichne());
+      taktSicher('Eltern', () => Eltern.tick(dt));
     } catch (e) { console.error('Fehler im Spielschritt:', e); }
   }
   requestAnimationFrame(takt);
+}
+// B-046: Fehler zählen; kommt derselbe Fehler dreimal, einmal fragen, ob die Schicht neu starten soll
+const TAKT_FEHLER = { anzahl: {}, gemeldet: false };
+function taktSicher(name, f) {
+  try { f(); } catch (e) {
+    console.error('Fehler im Spielschritt (' + name + '):', e);
+    const key = name + ':' + (e && e.message); TAKT_FEHLER.anzahl[key] = (TAKT_FEHLER.anzahl[key] || 0) + 1;
+    if (TAKT_FEHLER.anzahl[key] >= 3 && !TAKT_FEHLER.gemeldet && T && T.schicht && !T.ende) {
+      TAKT_FEHLER.gemeldet = true;
+      try { Dialoge.zeig(`<h2>${IMG('fig/koch', 'ico')} Hoppla, Luigi hat sich verheddert.</h2><p>Schicht neu starten?</p><div class="spalte"><button class="knopf gruen" id="dNeu">Schicht neu starten</button><button class="knopf grau" id="dAbbr">Weiterspielen</button></div>`);
+        $('#dNeu').onclick = () => { Dialoge.zu(); T.ende = true; HUD.stopp(); TAKT_FEHLER.anzahl = {}; TAKT_FEHLER.gemeldet = false; Menue.schichtWahl(); };
+        $('#dAbbr').onclick = () => Dialoge.zu(); } catch (e2) {}
+    }
+  }
 }
 addEventListener('resize', () => { groesse(); });

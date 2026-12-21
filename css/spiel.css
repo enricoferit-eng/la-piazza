@@ -571,7 +571,7 @@ body::after { content: ''; position: fixed; inset: 0; pointer-events: none; z-in
 .ausbau{margin:.8em auto;max-width:460px;padding:10px 12px;border-radius:18px;background:#FFF8E6;border:2px solid #F1D89A;text-align:center}
 .ausbau-kopf{display:flex;flex-direction:column;align-items:center;gap:2px;margin-bottom:8px}
 .ausbau-kopf b{font-size:1.15rem}
-.ausbau-wahl{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.ausbau-wahl{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
 .ausbau-ding{display:flex;flex-direction:column;align-items:center;gap:4px;padding:8px;border-radius:14px;background:#fff;border:2px solid rgba(59,42,30,.15)}
 .ausbau-ding.geht{border-color:#7BC47F;box-shadow:0 0 0 3px rgba(123,196,127,.25)}
 .ausbau-ding img{width:56px;height:56px;object-fit:contain}
@@ -664,3 +664,66 @@ p.klein, .karte p.klein { font-size: max(.85em, 14px); }
   .tut-ring { box-shadow: 0 0 0 5px #FFD36B, 0 0 18px 6px rgba(255,211,107,.8); }
   .leuchten { filter: drop-shadow(0 0 8px #FFD36B); } .zeile.blink { background: #FFE58A; }
 }
+
+/* =====================================================================================
+   Fehlerliste 20.12.2026
+   ===================================================================================== */
+/* B-006: Schmale Handys: Chips unter der Uhr (und unter dem Stern-Hinweis), Text darf umbrechen, Meldungen unter den Chips */
+@media (max-width:560px) {
+  .hud-links-oben { top: calc(110px + env(safe-area-inset-top)); max-width: calc(100vw - 24px); }
+  body.besAktiv .hud-links-oben { top: calc(148px + env(safe-area-inset-top)); }
+  #aufgaben button { white-space: normal; }
+  #besondersHud { top: calc(106px + env(safe-area-inset-top)); white-space: normal; max-width: calc(100vw - 24px); }
+  #toasts { top: calc(var(--chipsUnten, 300px) + 8px); }
+}
+/* B-029: Feierabend: neutraler Smiley (grau), wenn weniger als 30 % der Gäste glücklich waren */
+img.neutral { filter: grayscale(1); opacity: .75; }
+/* B-009: Glas zu voll: Fortschrittsbalken nicht grün */
+.ko-balken i.zuviel { background: linear-gradient(#FFB4A8, #E53935); }
+/* B-010: Pause (oben rechts) bleibt auch über einem Dialog antippbar */
+#hud > .hud-rechts-oben { z-index: 55; }
+/* B-013: Knöpfe in Dialogen und in der Pause dürfen umbrechen (die kurzen HUD-Knöpfe nicht) */
+#dialog .knopf, #fenster .knopf { white-space: normal; line-height: 1.2; min-height: 48px; }
+/* B-014: Ausbau-Knöpfe brechen um statt überzustehen */
+.ausbau-ding .knopf { white-space: normal; }
+/* B-015: „Schließen“ (Einstellungen) und „Fertig“ (Eltern) kleben unten wie bei .se-knoepfe */
+#mz, #eZu { position: sticky; bottom: 0; z-index: 1; }
+/* B-030: Während eines Minispiels oder im Kochfenster keinen „Gerade nichts zu tun“-Hinweis zeigen */
+body.kocht #aufgaben .leer { display: none; }
+/* B-031: Wunsch-Kasten bleibt oben stehen; bei offenem Handy kommen Meldungen unten */
+.handy .wunschzeile { position: sticky; top: 0; z-index: 2; background: #F7F9FB; }
+body.handyAuf #toasts { top: auto; bottom: calc(90px + env(safe-area-inset-bottom)); }
+/* B-032: Querformat (Handy quer) */
+@media (max-height: 520px) and (orientation: landscape) {
+  #handy { top: calc(4px + env(safe-area-inset-top)); bottom: calc(4px + env(safe-area-inset-bottom)); }
+  .handy #hSenden { margin-top: 6px; }
+  #fenster .karte:has(.schicht-sterne) { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 16px; align-items: start; }
+  #fenster .karte:has(.schicht-sterne) > * { grid-column: 1; }
+  #fenster .karte:has(.schicht-sterne) > h2, #fenster .karte:has(.schicht-sterne) > .se-knoepfe { grid-column: 1 / -1; }
+  #fenster .karte:has(.schicht-sterne) > .ausbau { grid-column: 2; grid-row: 2 / span 6; }
+}
+/* B-032: iPad: Handy unter der HUD-Leiste */
+@media (min-width: 761px) and (min-height: 521px) { #handy { top: calc(76px + env(safe-area-inset-top)); } }
+/* B-033: Knöpfe mindestens 44 × 44 */
+.kats button, .tp-reiter button { min-height: 44px; }
+#aufgaben .aufg-mehr { min-height: 44px; }
+.pm button { width: 44px; height: 44px; }
+.handy-kopf button { width: 44px; height: 44px; }
+#fenster [data-l], #fenster [data-pm], #eSp { min-height: 44px; min-width: 44px; }
+#koZu { min-width: 44px; min-height: 44px; }
+/* B-035: Tablett-Leiste nicht breiter als der Platz neben dem Handy-Knopf, kleinere Bilder */
+#tablett { max-width: calc(100vw - 180px); overflow: hidden; }
+#tablett .tb-teil img { width: 28px; height: 28px; }
+/* B-036: Handy auf schmalen Bildschirmen mittig, Titel mittig, Senden mit gleichem Rand */
+@media (max-width: 560px) { #handy { left: 50%; right: auto; transform: translateX(-50%); } }
+.handy-kopf .kopf-platz { width: 40px; flex: none; }
+.senden { left: 24px; right: 24px; width: auto; }
+/* B-038: + bei 9 Stück ausgegraut */
+.pm button.voll9 { opacity: .4; }
+/* B-041: kleine Texte mindestens 13 px */
+span.klein { font-size: max(.85em, 13px); }
+/* B-050: Senden ausgegraut, aber gut lesbar; Tischplan-Legende ohne Umbruch in einem Eintrag; Hinweis im Minispiel springt nicht; Startseite gleich breit */
+.senden[disabled], .senden:disabled { background: #9DB5A3; opacity: 1; }
+.legende .lg { display: inline-flex; align-items: center; white-space: nowrap; }
+#koH { min-height: 2.6em; }
+.startseite > .nonna-zeile, .startseite > .start-level, .startseite > .ausbau { width: min(420px, 90vw); }

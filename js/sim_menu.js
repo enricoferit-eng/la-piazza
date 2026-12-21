@@ -147,7 +147,7 @@ const Menue = {
   },
   mehrHtml(inKarriere) {
     const p = SPIEL.profil;
-    return `<div class="mehrseite">${[['spielart', 'Schwierigkeit: ' + ALTERSGRUPPEN[p.alter].name, 'fig/' + p.figur], ['ton', 'Ton', 'ui/ton'], ['anzeige', 'Große Schrift: ' + (EIN.textGross ? 'an' : 'aus'), 'ui/zahnrad'], ['rezeptbuch', 'Rezeptbuch', 'ui/kochmuetze'], ['hilfe', 'Hilfe', 'ui/frage'], ['eltern', 'Eltern', 'ui/schloss'], ['loeschenK', 'Neu anfangen', 'ui/ausruf']].map(t => `<button class="kachel" data-m="${t[0]}">${IMG(t[2])}<span>${t[1]}</span></button>`).join('')}</div>`;
+    return `<div class="mehrseite">${[['spielart', 'Spielart: ' + ALTERSGRUPPEN[p.alter].name, 'fig/' + p.figur], ['ton', 'Ton', 'ui/ton'], ['anzeige', 'Große Schrift: ' + (EIN.textGross ? 'an' : 'aus'), 'ui/zahnrad'], ['rezeptbuch', 'Rezeptbuch', 'ui/kochmuetze'], ['hilfe', 'Hilfe', 'ui/frage'], ['eltern', 'Eltern', 'ui/schloss'], ['loeschenK', 'Neu anfangen', 'ui/ausruf']].map(t => `<button class="kachel" data-m="${t[0]}">${IMG(t[2])}<span>${t[1]}</span></button>`).join('')}</div>`;
   },
   mehrKnoepfe(m) {
     $$('[data-m]', m).forEach(b => b.onclick = () => { const w = b.dataset.m; Ton.spiel('tipp'); ({ konto: () => this.konto(), spielart: () => this.spielart(), ton: () => this.ton(), eltern: () => this.eltern(), rezeptbuch: () => this.rezeptbuch(), hilfe: () => this.hilfe(), saison: () => this.saison(), anzeige: () => { EIN.textGross = !EIN.textGross; speichereEin(); document.body.classList.toggle('gross', EIN.textGross); document.documentElement.classList.toggle('gross', EIN.textGross); HUD.toast(EIN.textGross ? 'Große Schrift an' : 'Normale Schrift', 'zahnrad'); $('span', b).textContent = 'Große Schrift: ' + (EIN.textGross ? 'an' : 'aus'); }, wechseln: () => { this.fensterZu(); SPIEL.profil = null; this.kontoFrage(); }, loeschenK: () => this.karriereLoeschen() })[w](); });
@@ -171,6 +171,7 @@ const Menue = {
   // ---------- Schicht (16.12.2026): eine feste Länge, kein Auswahlfenster, es geht sofort los ----------
   schichtWahl() {
     if (Eltern.gesperrt()) return;   // Spielzeit-Limit gilt vor jedem Schichtstart, auch bei „Noch eine Schicht“
+    { const w = weltBilder(heutigeSaison()); if (!w.fertig) { $('#laden').hidden = false; Promise.race([w, new Promise(r => setTimeout(r, 15000))]).then(() => { w.fertig = true; $('#laden').hidden = true; this.schichtWahl(); }); return; } }   // B-039: höchstens 15 Sekunden   // B-008: Bilder der Spielwelt (auch einer neuen Jahreszeit) erst fertig laden
     const k = K(); baueWelt(heutigeSaison()); baueGerichte();
     const erste = !(k.schichten || 0);
     this.fensterZu(); this.zu();
@@ -190,7 +191,7 @@ const Menue = {
         <div class="sterne-gross schicht-sterne">${sterne}</div>
         <p class="schicht-satz">${esc(r.satz)}</p>
         ${r.luigi ? `<div class="nonna-zeile">${IMG('fig/koch')}<p>Luigi hat die Schicht für dich zu Ende gebracht. Guten Appetit!</p></div>` : ''}
-        ${r.gaeste ? `<div class="reihe zahlen"><div>${IMG('ui/smiley_gruen', 'mini')}<b>${r.gluecklich} von ${r.gaeste}</b><span>Gäste glücklich</span></div><div>${IMG('ui/muenze', 'mini')}<b>${geld(r.einnahmen)}</b><span>Einnahmen</span></div></div>` : ''}
+        ${r.gaeste ? `<div class="reihe zahlen"><div>${(a => a >= 0.6 ? IMG('ui/smiley_gruen', 'mini') : a >= 0.3 ? IMG('ui/smiley_gelb', 'mini') : IMG('ui/smiley_gelb', 'mini neutral'))(r.gluecklich / r.gaeste)}<b>${r.gluecklich} von ${r.gaeste}</b><span>Gäste glücklich</span></div><div>${IMG('ui/muenze', 'mini')}<b>${geld(r.einnahmen)}</b><span>Einnahmen</span></div></div>` : ''}
         ${L ? `<div class="lieblingsgast">${IMG('fig/' + L.fig)}<div><b>Lieblingsgast: ${esc(L.name)}</b><span>„${esc(L.spruch)}“</span></div></div>` : ''}
         ${B ? `<div class="tagesziel">${esc(r.besonders.status === 'gut' ? B.gut : B.schlecht)}</div>` : ''}
         ${ausbauHtml(k)}
@@ -313,10 +314,10 @@ const Menue = {
 
   // ---------- Pause ----------
   pause() {
-    if (!T || T.ende) return; SPIEL.pausiert = true; Vorlesen.stopp();
+    if (!T || T.ende) return; SPIEL.pausiert = true; Vorlesen.stopp(); uiZurueckMerken();   // B-040
     if (T.schicht) {   // Schicht: Pause fürs Essen. „Luigi macht den Rest“ spielt die Schicht zu Ende, mit weniger Einnahmen (16.12.2026)
       this.fenster(`<h2>${IMG('ui/pause', 'ico')} Pause</h2><p class="klein">Die Schicht wartet auf dich.</p>
-        <div class="spalte"><button class="knopf gruen gross" id="pWeiter">Weiterspielen</button><button class="knopf gross" id="pEnde">${IMG('fig/koch', 'inl')} Essen ist da: Luigi macht den Rest</button><button class="knopf grau klein" id="pTon">${EIN.ton.gesamt > 0 ? 'Ton aus' : 'Ton an'}</button></div><p class="klein">Luigi bedient alle Gäste bis zum Schluss. Du bekommst dafür etwas weniger Einnahmen, dein Fortschritt bleibt.</p>`);
+        <div class="spalte"><button class="knopf gruen gross" id="pWeiter">Weiterspielen</button><button class="knopf gross" id="pEnde">${IMG('fig/koch', 'inl')} Essen ist da: Luigi macht den Rest</button><button class="knopf grau klein" id="pTon">${EIN.ton.gesamt > 0 ? 'Ton aus' : 'Ton an'}</button></div><p class="klein">Luigi kümmert sich um die Gäste, die schon da sind. Du bekommst dafür nur einen kleinen Teil vom Geld.</p>`);
       $('#pWeiter').onclick = () => { this.fensterZu(); SPIEL.pausiert = false; };
       $('#pEnde').onclick = () => { this.fensterZu(); schichtEnde(true); };
       $('#pTon').onclick = () => { EIN.ton.gesamt = EIN.ton.gesamt > 0 ? 0 : 0.8; speichereEin(); Ton.lautstaerke(); this.fensterZu(); this.pause(); };
@@ -357,8 +358,8 @@ const Menue = {
   },
   ton() {
     const t = EIN.ton;
-    const f = this.fenster(`<h2>${IMG('ui/ton', 'ico')} Ton</h2>${[['gesamt', 'Gesamt'], ['musik', 'Musik'], ['stimmen', 'Stimmen'], ['geraeusche', 'Geräusche']].map(([k, n]) => `<div class="zeile"><span class="dehn">${n}</span><input type="range" min="0" max="1" step="0.1" value="${t[k]}" data-t="${k}"></div>`).join('')}
-      <div class="zeile"><span class="dehn">Vorlesen</span><button class="chip ${t.vorlesen ? 'an' : ''}" id="tv">${t.vorlesen ? 'an' : 'aus'}</button></div><button class="knopf gruen" id="tz">Fertig</button>`);
+    const f = this.fenster(`<h2>${IMG('ui/ton', 'ico')} Ton</h2>${[['gesamt', 'Gesamt', 'Lautstärke gesamt'], ['musik', 'Musik', 'Lautstärke Musik'], ['stimmen', 'Vorlese-Stimme', 'Lautstärke Vorlese-Stimme'], ['geraeusche', 'Geräusche', 'Lautstärke Geräusche']].map(([k, n, a]) => `<div class="zeile"><span class="dehn">${n}</span><input type="range" min="0" max="1" step="0.1" value="${t[k]}" data-t="${k}" aria-label="${a}"></div>`).join('')}
+      <div class="zeile"><span class="dehn">Vorlesen: Das Spiel liest Texte laut vor.</span><button class="chip ${t.vorlesen ? 'an' : ''}" id="tv" aria-pressed="${!!t.vorlesen}">${t.vorlesen ? 'an' : 'aus'}</button></div><button class="knopf gruen" id="tz">Fertig</button>`);
     $$('[data-t]', f).forEach(r => r.oninput = () => { t[r.dataset.t] = +r.value; speichereEin(); Ton.lautstaerke(); Ton.spiel('tipp'); });
     $('#tv').onclick = () => { t.vorlesen = !t.vorlesen; speichereEin(); this.ton(); };
     $('#tz').onclick = () => { this.fensterZu(); Ton.musik(Ton.musikName || 'musik_sommer'); };
@@ -372,17 +373,17 @@ const Menue = {
   rezeptbuch() {
     baueGerichte(); const s = heutigeSaison(), alter = SPIEL.profil.alter, diff = K() ? schwierigkeitVon(K()) : 'leicht';
     const stufe = alter === 'mini' ? 'mini' : diff;
-    const liste = SPEISEN.concat(NEUE_REZEPTE.filter(r => K() && K().rezepte.includes(r.id))).filter(d => !d.saison || d.saison === s);
-    const f = this.fenster(`<h2>${IMG('ui/kochmuetze', 'ico')} Rezeptbuch <span class="klein">(${stufe === 'mini' ? 'Mini' : SCHWIERIGKEIT[diff].name})</span></h2><div class="rezeptbuch">${liste.map(d => { const st = (() => { const o = { vor: [], nach: [] }; if (stufe === 'mittel' || stufe === 'schwer') (d.mittel || []).forEach(x => o[x.nach ? 'nach' : 'vor'].push(x)); if (stufe === 'schwer') (d.schwer || []).forEach(x => o[x.nach ? 'nach' : 'vor'].push(x)); return o; })(); return `<div class="rezept">${IMG(speiseBild(d.id))}<div><b>${esc(d.name)}</b> <span class="klein">${geld(d.preis)}${d.proPerson ? ' p. P.' : ''}</span><div class="rz-teile">${d.teile.map(z => IMG('zutat/' + z, '', z === 'nudeln' && d.id.startsWith('penne') ? 'Penne' : ZUTATEN[z])).join('')}</div><span class="klein">${st.vor.map(x => esc(x.text)).join(' · ')}${d.station && d.zeit ? ' · ' + d.zeit + ' s garen' : ''}${st.nach.length ? ' · ' + st.nach.map(x => esc(x.text)).join(' · ') : ''}</span></div></div>`; }).join('')}
+    const liste = SPEISEN.concat(NEUE_REZEPTE.filter(r => K() && K().rezepte.includes(r.id))).filter(d => (!d.saison || d.saison === s) && d.bereich === 'piazza');   // B-042: nur die Karte von La Piazza
+    const f = this.fenster(`<h2>${IMG('ui/kochmuetze', 'ico')} Rezeptbuch <span class="klein">(${stufe === 'mini' ? 'Mini' : SCHWIERIGKEIT[diff].name})</span></h2><div class="rezeptbuch">${liste.map(d => { const st = (() => { const o = { vor: [], nach: [] }; if (stufe === 'mittel' || stufe === 'schwer') (d.mittel || []).forEach(x => o[x.nach ? 'nach' : 'vor'].push(x)); if (stufe === 'schwer') (d.schwer || []).forEach(x => o[x.nach ? 'nach' : 'vor'].push(x)); return o; })(); return `<div class="rezept">${IMG(speiseBild(d.id))}<div><b>${esc(d.name)}</b> <span class="klein">${geld(d.preis)}${d.proPerson ? ' pro Person' : ''}</span><div class="rz-teile">${d.teile.map(z => IMG('zutat/' + z, '', z === 'nudeln' && d.id.startsWith('penne') ? 'Penne' : ZUTATEN[z])).join('')}</div><span class="klein">${[...st.vor.map(x => esc(x.text)), d.station && d.zeit ? d.zeit + ' Sekunden garen' : '', ...st.nach.map(x => esc(x.text))].filter(Boolean).join(' · ') || 'Kommt fertig aus der Kühlung.'}</span></div></div>`; }).join('')}
       <h3>Getränke</h3>${GETRAENKE.filter(d => !d.saison || d.saison === s).map(d => `<div class="rezept">${IMG('essen/' + d.id)}<div><b>${esc(d.name)}</b> <span class="klein">${geld(d.preis)}</span><div class="rz-teile">${d.teile.map(z => IMG('zutat/' + z)).join('')}</div></div></div>`).join('')}</div><button class="knopf gruen" id="rz">Schließen</button>`, 'breit');
     $('#rz').onclick = () => { this.fensterZu(); };
   },
   hilfe(zurueck) {
     if (T) SPIEL.pausiert = true;
-    const sym = [['ui/frage', 'Zahl im Kreis', 'Neue Gruppe am Eingang, so viele Personen'], ['obj/speisekarte', 'Speisekarte', 'Gast liest, kurz warten'], ['ui/block', 'Notizblock', 'Will bestellen'], ['ui/getraenk', 'Glas', 'Getränk fehlt'], ['ui/glocke_ui', 'Glocke', 'Essen ist an der Ausgabe fertig'], ['ui/frage', 'Fragezeichen', '„Alles gut?“ fragen'], ['ui/geldschein', 'Geldschein', 'Will bezahlen'], ['ui/wischtuch', 'Wischtuch', 'Tisch oder Boden schmutzig'], ['ui/kaese', 'Käse', 'Raclette-Käse nachfüllen'], ['ui/smiley_gruen', 'Smiley grün / gelb / rot', 'Geduld (der Ring zeigt, wie viel noch übrig ist)'], ['ui/ausruf', 'Rotes Ausrufezeichen', 'Etwas ist dringend']];
+    const sym = [['ui/frage', 'Zahl im Kreis', 'Neue Gruppe am Eingang, so viele Personen'], ['obj/speisekarte', 'Speisekarte', 'Gast liest, kurz warten'], ['ui/block', 'Notizblock', 'Will bestellen'], ['ui/getraenk', 'Glas', 'Getränk fehlt'], ['ui/glocke_ui', 'Glocke', 'Essen ist an der Ausgabe fertig'], ['ui/frage', 'Fragezeichen', '„Alles gut?“ fragen'], ['ui/geldschein', 'Geldschein', 'Will bezahlen'], ['ui/wischtuch', 'Wischtuch', 'Tisch oder Boden schmutzig'], ['ui/smiley_gruen', 'Smiley grün / gelb / rot', 'Geduld (der Ring zeigt, wie viel noch übrig ist)'], ['ui/ausruf', 'Rotes Ausrufezeichen', 'Etwas ist dringend']];
     const f = this.fenster(`<h2>${IMG('ui/frage', 'ico')} Hilfe</h2><div class="liste">${sym.map(s => `<div class="zeile">${s[1] === 'Zahl im Kreis' ? '<i class="hilfe-zahl" aria-hidden="true">3</i>' : IMG(s[0], 'mini')}<b>${s[1]}</b><span class="dehn klein">${s[2]}</span></div>`).join('')}</div>
-      <h3>Steuerung</h3><p class="klein">Ziel antippen = hinlaufen. Ziehen = Ansicht verschieben. Tastatur: WASD oder Pfeiltasten = laufen, E = Aktion, Leertaste = Abholen, H = Handy, Esc = Pause.</p>
-      <h3>Küche</h3><p class="klein">Bon antippen → zu den gelben Stationen laufen → bei „Fertig!“ rausnehmen → Speiseaufzug.</p>
+      <h3>So geht’s</h3><ul class="klein"><li>Tippe oben auf eine Aufgabe – du läufst hin.</li><li>Bestellen: beim Gericht auf + tippen, dann Senden.</li><li>Getränke: gedrückt halten und zwischen den Strichen loslassen.</li><li>Wechselgeld: so lange Geld geben, bis ‚passt genau‘ erscheint.</li><li>Grüner Smiley heißt glücklich. Je schneller, desto mehr Sterne.</li></ul>
+      ${SPIEL.profil && SPIEL.profil.alter === 'mini' ? '<h3>Küche</h3><p class="klein">Bon antippen → zu den gelben Stationen laufen → bei „Fertig!“ rausnehmen → Speiseaufzug.</p>' : ''}
       <div class="reihe"><button class="knopf" id="hRez">Rezeptbuch</button><button class="knopf gruen" id="hz">Weiter</button></div>`, 'breit');
     $('#hRez').onclick = () => this.rezeptbuch();
     $('#hz').onclick = () => { this.fensterZu(); if (zurueck) zurueck(); else if (T) SPIEL.pausiert = false; };
@@ -392,12 +393,16 @@ const Menue = {
 function ausbauHtml(k) {
   const dose = k.spardose || 0, ang = ausbauAngebot(k), n = ausbauZahl(k);
   return `<div class="ausbau"><div class="ausbau-kopf">${IMG('ui/muenze', 'mini')}<b>Spardose: ${geld(dose)}</b><span class="klein">${n ? 'Schon ' + n + ' Mal ausgebaut' : 'Davon baust du dein La Piazza aus.'}</span></div>
-    <div class="ausbau-wahl">${ang.map(s => { const ok = dose >= s.preis; return `<div class="ausbau-ding ${ok ? 'geht' : ''}">${IMG(s.bild)}<b>${esc(s.name)}</b><span>${esc(s.text)}</span>${ok ? '' : `<div class="levelbalken"><i style="width:${Math.round(dose / s.preis * 100)}%"></i></div>`}<button class="knopf klein ${ok ? 'gruen' : 'grau'}" data-ausbau="${s.id}" ${ok ? '' : 'disabled'}>${ok ? 'Kaufen für ' + geld(s.preis) : 'Noch ' + geld(s.preis - dose) + ' sparen'}</button></div>`; }).join('')}</div></div>`;
+    <div class="ausbau-wahl">${ang.map(s => { if (s.fertig) return `<div class="ausbau-ding geht">${IMG(s.bild)}<b>${esc(s.name)}</b><span>✓ ${esc(s.text)}</span></div>`;   // B-028: „Ganz gemütlich“ mit Haken, ohne Kaufen-Knopf
+      const ok = dose >= s.preis; return `<div class="ausbau-ding ${ok ? 'geht' : ''}">${IMG(s.bild)}<b>${esc(s.name)}</b><span>${esc(s.text)}</span>${ok ? '' : `<div class="levelbalken"><i style="width:${Math.round(dose / s.preis * 100)}%"></i></div>`}<button class="knopf klein ${ok ? 'gruen' : 'grau'}" data-ausbau="${s.id}" ${ok ? '' : 'disabled'}>${ok ? 'Kaufen für ' + geld(s.preis) : 'Noch ' + geld(s.preis - dose) + ' sparen'}</button></div>`; }).join('')}</div></div>`;
 }
 function ausbauKnoepfe(box, k, neu) {
   $$('[data-ausbau]', box).forEach(b => b.onclick = () => {
     const s = ausbauKaufen(k, b.dataset.ausbau); if (!s) return;
-    Ton.spiel('erfolg'); HUD.toast(s.name + (s.rezept ? ' steht jetzt auf der Speisekarte!' : ' ist eingebaut!'), 'stern'); neu();
+    Ton.spiel('erfolg'); HUD.toast(s.name + (s.rezept ? ' steht jetzt auf der Speisekarte!' : s.u && s.u.mehrzahl ? ' sind eingebaut!' : ' ist eingebaut!'), 'stern'); neu();   // B-051: Mehrzahl
+    // B-011: nach dem Kauf alle Kauf-Knöpfe 800 ms sperren (kein Doppelkauf durch schnelles Tippen)
+    const sperre = $$('[data-ausbau]').filter(x => !x.disabled); sperre.forEach(x => { x.disabled = true; x.style.pointerEvents = 'none'; });
+    setTimeout(() => sperre.forEach(x => { x.disabled = false; x.style.pointerEvents = ''; }), 800);
   });
 }
 function wahlFest(arr, s) { return arr[Math.abs(Math.floor(Math.sin(s * 12.9898) * 43758)) % arr.length]; }
@@ -481,17 +486,17 @@ const Eltern = {
       const neu = !E.code;
       const f = Menue.fenster(`<h2>${IMG('ui/schloss', 'ico')} Eltern-Bereich</h2><p>${neu ? 'Lege einen 4-stelligen Eltern-Code fest.' : 'Bitte den Eltern-Code eingeben.'}</p><input class="code" id="ec" type="password" inputmode="numeric" maxlength="4"><div class="reihe"><button class="knopf grau" id="eAb">Abbrechen</button><button class="knopf gruen" id="eOk">OK</button></div>${neu ? '' : '<button class="chip" id="eVerg">Code vergessen</button>'}`);
       $('#eAb').onclick = () => Menue.fensterZu();
-      $('#eOk').onclick = () => { const v = $('#ec').value; if (!/^\d{4}$/.test(v)) { HUD.toast('Bitte 4 Ziffern.', 'ausruf'); return; } if (neu) { E.code = v; speichereEin(); } else if (v !== E.code) { HUD.toast('Falscher Code.', 'ausruf'); return; } this.oeffne(true); };
+      $('#eOk').onclick = () => { const v = $('#ec').value; if (!/^\d{4}$/.test(v)) { HUD.toast('Bitte genau 4 Ziffern eingeben.', 'ausruf'); return; } if (neu) { E.code = v; speichereEin(); } else if (v !== E.code) { HUD.toast('Falscher Code.', 'ausruf'); return; } this.oeffne(true); };
       const vg = $('#eVerg'); if (vg) vg.onclick = () => { const a = zufInt(12, 19), b = zufInt(6, 9); Menue.fenster(`<h2>Für Erwachsene</h2><p>Was ist ${a} × ${b}?</p><input class="code" id="eRech" inputmode="numeric" maxlength="3"><div class="reihe"><button class="knopf grau" id="eRAb">Abbrechen</button><button class="knopf gruen" id="eROk">OK</button></div>`); $('#eRAb').onclick = () => this.oeffne(); $('#eROk').onclick = () => { if (+$('#eRech').value === a * b) { E.code = ''; speichereEin(); HUD.toast('Code gelöscht. Bitte neu festlegen.', 'schloss'); this.oeffne(); } else HUD.toast('Das stimmt nicht.', 'ausruf'); }; };
       return;
     }
     const p = SPIEL.profil, heute = this.heute();
     const f = Menue.fenster(`<h2>${IMG('ui/schloss', 'ico')} Eltern-Bereich</h2>
       ${p ? `<p><b>Spielart von ${esc(p.name)}:</b></p>${spielartKarten(p.alter)}` : ''}
-      <div class="zeile"><span class="dehn">Spielart sperren</span><button class="chip ${E.sperre ? 'an' : ''}" id="eSp">${E.sperre ? 'gesperrt' : 'frei'}</button></div>
-      <div class="zeile"><span class="dehn">Spielzeit pro Tag</span>${[0, 20, 30, 45, 60].map(m => `<button class="chip ${E.limitMin === m ? 'an' : ''}" data-l="${m}">${m ? m + ' Min.' : 'ohne'}</button>`).join('')}</div>
+      <div class="zeile"><span class="dehn">Spielart sperren</span><button class="chip ${E.sperre ? 'an' : ''}" id="eSp" aria-pressed="${!!E.sperre}">${E.sperre ? 'gesperrt' : 'frei'}</button></div>
+      <div class="zeile"><span class="dehn">Spielzeit pro Tag</span>${[0, 20, 30, 45, 60].map(m => `<button class="chip ${E.limitMin === m ? 'an' : ''}" data-l="${m}" aria-pressed="${E.limitMin === m}">${m ? m + ' Min.' : 'ohne'}</button>`).join('')}</div>
       <p class="klein">Heute gespielt: ${Math.round(heute.sek / 60)} Min.</p>
-      <div class="zeile"><span class="dehn">Pause vorschlagen nach</span>${[20, 30, 45, 0].map(m => `<button class="chip ${E.pauseMin === m ? 'an' : ''}" data-pm="${m}">${m ? m + ' Min.' : 'nie'}</button>`).join('')}</div>
+      <div class="zeile"><span class="dehn">Pause vorschlagen nach</span>${[20, 30, 45, 0].map(m => `<button class="chip ${E.pauseMin === m ? 'an' : ''}" data-pm="${m}" aria-pressed="${E.pauseMin === m}">${m ? m + ' Min.' : 'nie'}</button>`).join('')}</div>
       <details><summary>Datenschutz</summary><p class="klein">Gespeichert werden nur Fantasiename, Figur, Login-Code und Spielstand, auf diesem Gerät${RESTAURANT.server ? ' und beim Sichern auf dem Konten-Server' : ''}. Keine E-Mail, keine echten Namen, keine Fotos, keine Werbung, keine Käufe, kein Chat. Statistik: ${RESTAURANT.statistik ? 'anonym eingeschaltet' : 'aus'}. <b>Die vollständige Datenschutz-Seite wird vor der Veröffentlichung mit den Angaben der Betreiber ergänzt.</b></p></details>
       <button class="knopf gruen" id="eZu">Fertig</button>`, 'breit');
     $$('[data-a]', f).forEach(b => b.onclick = () => { p.alter = b.dataset.a; profilSpeichern(); this.oeffne(true); });
@@ -507,25 +512,31 @@ const Eltern = {
 };
 
 // ---------- Start ----------
+// B-008: Bilder der Spielwelt laden (nach dem Startbildschirm, je Jahreszeit einmal). Der Schichtstart wartet darauf.
+let BILDER_SPAETER = [];
+const WELT_LADEN = {};
+function bodenBilder(saison) { const b = new Set(['boden/strasse']); for (const id of ['cafe', 'cafe_kueche', 'nebenraum', 'durchgang_neben', 'piazza', 'og', 'og_kueche', saison === 'sommer' ? 'garten_sommer' : 'garten_winter']) { const k = KARTEN[id] || {}; if (k.boden) b.add('boden/' + k.boden); if (k.bild) b.add('boden/' + k.bild); } return [...b]; }
+function weltBilder(saison) { if (!WELT_LADEN[saison]) { const p = WELT_LADEN[saison] = ladeBilder(BILDER_SPAETER.concat(bodenBilder(saison))); p.then(() => { p.fertig = true; }); } return WELT_LADEN[saison]; }
 async function boot() {
   groesse(); Vorlesen.init();
   document.body.classList.toggle('gross', !!EIN.textGross); document.documentElement.classList.toggle('gross', !!EIN.textGross);   // Große Schrift: html.gross skaliert alle rem-Größen (spiel.css --fs)
   const lade = $('#laden'), balken = $('#ladeBalken');
-  const liste = [];
+  const liste = [], spaeter = [];   // B-008: vor dem Start nur Figuren und Symbole, alles andere danach im Hintergrund
   const ordner = { fig: 'mann frau kellner koch nonna barista papa mama junge maedchen opa business tourist bloggerin oma bart teen regenjacke geschaeftsmann sonnenhut brille kind_kappe chefin bank kellnerin koch2',
     obj: 'durchreiche ficus palme vase gedeck wandlampe haengelampe garderobe schirmstaender zeitung tafel blumenkasten laterne heizpilz schirm felle teppich tisch_cafe_dunkel tisch_piazza2 stuhl_gruen holzpaneel fenster_bogen schrank_kranz olive lavendel bank_holz tisch_piazza tisch_marmor stuhl stuhl_fell baum teller_schmutzig tuch stuhl_rattan efeu tablett speisekarte tellerstapel glocke bubble dach theke_piazza cafe_theke treppe bank cafe_kueche mosaik',
     stat: 'pizzaofen herd pfanne fritteuse schneidebrett kuehlschrank regal spuele aufzug ofen waffeleisen raclette',
-    ui: 'muenze stern smiley_gruen smiley_gelb smiley_rot handy tablet glocke_ui block geldschein wischtuch kaese frage getraenk ausruf wecker kochmuetze kellner_tablett manager pokal schloss herz tasche zahnrad ton haus pause play truhe kalender megafon handschlag logo',
-    boden: 'kueche_og kueche_cafe hg_piazza hg_mosaik hg_bubbles hg_cafe hg_garten_sommer boden_piazza boden_cafe boden_garten_winter boden_garten_sommer boden_kueche strasse keyart keyart_sommer' };
-  for (const [o, n] of Object.entries(ordner)) for (const x of n.split(' ')) liste.push(o + '/' + x);
-  baueGerichte(); for (const d of SPEISEN.concat(GETRAENKE)) liste.push(speiseBild(d.id));
-  for (const z of Object.keys(ZUTATEN)) liste.push('zutat/' + z);
+    ui: 'muenze stern smiley_gruen smiley_gelb smiley_rot handy tablet glocke_ui block geldschein wischtuch kaese frage getraenk ausruf wecker kochmuetze kellner_tablett manager pokal schloss herz tasche zahnrad ton haus pause play truhe kalender megafon handschlag logo' };   // Böden: bodenBilder(), nur die der aktuellen Jahreszeit (B-008)
+  for (const [o, n] of Object.entries(ordner)) for (const x of n.split(' ')) (o === 'fig' || o === 'ui' ? liste : spaeter).push(o + '/' + x);
+  baueGerichte(); for (const d of SPEISEN.concat(GETRAENKE)) spaeter.push(speiseBild(d.id));
+  for (const z of Object.keys(ZUTATEN)) spaeter.push('zutat/' + z);
+  BILDER_SPAETER = spaeter;
   try { await document.fonts.load('700 10px Fredoka'); } catch (e) {}
-  await ladeBilder(liste, f => { balken.style.width = Math.round(f * 100) + '%'; });
+  await Promise.race([ladeBilder(liste, f => { balken.style.width = Math.round(f * 100) + '%'; }), new Promise(r => setTimeout(r, 15000))]);   // B-039: höchstens 15 Sekunden warten, der Rest lädt im Hintergrund weiter
   lade.hidden = true;
-  // Lauf-Animationen im Hintergrund nachladen (bis dahin wippen die Standbilder)
-  if (typeof FIG3D !== 'undefined') ladeBilder(Object.keys(FIG3D).map(f => 'fig3d/' + f));
-  if (typeof LAUF !== 'undefined') ladeBilder(Object.entries(LAUF).flatMap(([f, v]) => [...Array(v.n)].map((_, i) => 'lauf/' + f + '_' + i)));
+  // B-008: danach im Hintergrund: Spielwelt (Böden nur dieser Jahreszeit), dann die Figurenbögen, zuerst die aus der Schicht
+  const welt = weltBilder(heutigeSaison());
+  if (typeof FIG3D !== 'undefined') { const sf = new Set(['bank', 'chefin', 'koch', 'oma']); for (const t of GAESTETYPEN) if ((t.bereiche || []).includes('piazza')) for (const f of t.figuren || []) sf.add(f); const alle = Object.keys(FIG3D); welt.then(() => ladeBilder(alle.filter(f => sf.has(f)).map(f => 'fig3d/' + f))).then(() => ladeBilder(alle.filter(f => !sf.has(f)).map(f => 'fig3d/' + f))); }
+  if (typeof LAUF !== 'undefined') welt.then(() => ladeBilder(Object.entries(LAUF).flatMap(([f, v]) => [...Array(v.n)].map((_, i) => 'lauf/' + f + '_' + i))));
   baueGerichte(); baueWelt(heutigeSaison());
   requestAnimationFrame(takt);
   document.addEventListener('pointerdown', () => Ton.init(), { once: true });
@@ -534,7 +545,19 @@ async function boot() {
   // HUD-Knöpfe
   $('#hudPause').onclick = () => Menue.pause();
   $('#hudHandy').onclick = () => Handy.offen ? Handy.zu() : Handy.oeffne('home');
-  addEventListener('visibilitychange', () => { if (document.hidden) { schichtZwischenbuchen(); profilSpeichern(); if (T && !SPIEL.pausiert) Menue.pause(); } });
+  addEventListener('visibilitychange', () => { if (document.hidden) { Ton.weg(); schichtZwischenbuchen(); profilSpeichern(); if (T && !SPIEL.pausiert) Menue.pause(); } else Ton.zurueck(); });   // B-019: Ton aus, solange die App im Hintergrund ist
+  addEventListener('popstate', uiZurueck);   // B-040: Zurück-Taste des Handys
   addEventListener('pagehide', () => { schichtZwischenbuchen(); profilSpeichern(); });   // Seite wird geschlossen: Einnahmen der laufenden Schicht nicht verlieren
 }
 boot();
+
+// B-040: Zurück-Taste (Android): schließt das oberste Fenster. In der Schicht ohne offenes Fenster öffnet sie die Pause.
+function uiZurueckMerken() { try { if (!(history.state && history.state.ui)) history.pushState({ ui: 1 }, ''); } catch (e) {} }
+function uiZurueck() {
+  if (!$('#dialog').hidden) Dialoge.zu();
+  else if (!$('#fenster').hidden) { if (T && T.schicht && !T.ende && SPIEL.ansicht === 'spiel') { Menue.fensterZu(); SPIEL.pausiert = false; } else if (!(T && T.ende)) Menue.fensterZu(); }
+  else if (Handy.offen) Handy.zu();
+  else if (T && T.schicht && !T.ende && SPIEL.ansicht === 'spiel') { Menue.pause(); return; }
+  else return;
+  if (!$('#dialog').hidden || !$('#fenster').hidden || Handy.offen) uiZurueckMerken();
+}

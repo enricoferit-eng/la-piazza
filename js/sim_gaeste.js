@@ -158,7 +158,8 @@ function neueGruppe(p) {
   if (p.res && p.res.privat) d.n = 8;
   const U = KARTEN.umgebung, typ = d.typ, start = p.revier === 'cafe' ? U.gassenpunkt : U.strassenpunkt;
   const g = {
-    id: 'g' + (++gruppenZaehler), typ, n: d.n, revier: p.revier, meins: p.meins, res: p.res || null, name: p.res ? p.res.name : wahl(GAST_NAMEN),
+    id: 'g' + (++gruppenZaehler), typ, n: d.n, revier: p.revier, meins: p.meins, res: p.res || null, name: p.res ? p.res.name : T.schicht ? schichtGastName() : wahl(GAST_NAMEN),   // B-028: in der Schicht kein Name doppelt, kein „Rossi“
+   
     x: start[0] + zuf(-40, 40), y: start[1], privat: !!(p.res && p.res.privat), pfad: [], zustand: 'kommt', tisch: null, sterne: 5, abzug: [],
     geduldT: 0, phase: '', gelb: false, rot: false, rotSeit: 0, hallo: false, begruesst: false, ankunft: T.uhr, wartezeitGenannt: false,
     wunsch: null, bestellt: null, geliefert: [], offen: [], getraenkeGeliefert: false, frage: false, lauwarm: 0, falsch: 0,
@@ -359,7 +360,7 @@ function gaesteSchritt(dt) {
     if (!m.auf || planOffen(rid, T.uhr) || T.uhr >= TAG.bis * 60 - 30 || T.tutorial) continue;
     if (Math.random() < dt * minProSek * andrang(rid, T.uhr) * 0.08 * (T.alter === 'mini' ? 0.5 : 1)) neueGruppe({ uhr: T.uhr, revier: rid, meins: T.reviere.includes(rid) || T.rolle === 'manager' });
   }
-  if (T.nurKueche) einfachNachschub();
+  if (T.nurKueche && !T.schicht) einfachNachschub();   // B-004: in der Schicht kommen die Gäste nur nach dem Schichtplan
   // Reservierungs-Anrufe
   for (const r of T.reservierungen) if (r.status === 'anfrage' && r.anrufUm <= T.uhr && !r.angerufen) { r.angerufen = true; meldung('Anruf: ' + r.name + ' möchte reservieren (' + r.personen + ' Personen, ' + uhrText(r.uhr) + ').', 'handy', () => Handy.oeffne('reservierungen')); Ton.spiel('pling'); }
   // No-Show: Nach 15 Spielminuten darf der Tisch frei werden
@@ -380,7 +381,7 @@ function bewegeGruppe(g, dt) {
 }
 function gruppeSchritt(g, dt) {
   const mini = T.alter === 'mini';
-  if (WARTE_ZUSTAENDE.includes(g.zustand) && !(T.lernen && g.meins)) {
+  if (WARTE_ZUSTAENDE.includes(g.zustand) && !(T.lernen && g.meins) && (!T.schicht || schichtGeduldLaeuft(g))) {   // B-003: solange Luigi kocht, steht die Geduld
     let rate = 1; if (g.wartelist && g.wartezeitGenannt) rate = 0.6; if (T.stromAus) rate = 0.5;
     // Kein Zeitdruck (User-Wunsch): Die Wartezeit wird nur gezählt, damit Aufgaben sortiert werden. Niemand geht, kein Abzug.
     g.geduldT += dt * rate;
@@ -398,7 +399,10 @@ function gruppeSchritt(g, dt) {
         }
       }
       // Schicht: Wartet eine Gruppe ohne Tisch so lange, dass sie rot wird, kommt einmal der Dialog „kein passender Tisch frei“
-      if (T.schicht && !T.nurKueche && g.meins && !g.tisch && !g.kiTisch && !g.loesungGezeigt && g.geduldT >= geduldMax(g) && $('#dialog').hidden && !Handy.offen) { g.loesungGezeigt = true; Dialoge.keinPlatz(g); }
+      // B-010: nicht während Minispiel oder Kochfenster, alle wartenden Gruppen in einem Dialog, höchstens alle 60 Spielsekunden
+      if (T.schicht && !T.nurKueche && g.meins && !g.tisch && !g.kiTisch && !g.loesungGezeigt && g.geduldT >= geduldMax(g) && $('#dialog').hidden && !Handy.offen && !Kochen.offen && !Zubereitung.offen && $('#kochen').hidden && T.echt - (T.keinPlatzT || -999) >= 60) {
+        const gs = T.gruppen.filter(x => x.meins && !x.tisch && !x.kiTisch && x.zustand === g.zustand && x.geduldT >= geduldMax(x)); gs.forEach(x => { x.loesungGezeigt = true; }); T.keinPlatzT = T.echt; Dialoge.keinPlatzSchicht(gs);
+      }
       break;
     case 'zumTisch': {
       const fertig = bewegeGruppe(g, dt);

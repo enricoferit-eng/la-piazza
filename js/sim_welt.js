@@ -288,7 +288,8 @@ function dach(c, x, y, w, h, S) {
   }
   // First (Dachkante) und weicher Schatten am Rand
   c.strokeStyle = 'rgba(40,15,5,.45)'; c.lineWidth = 2; c.strokeRect(x + 1, y + 1, w - 2, h - 2);
-  if (S === 'winter') { c.fillStyle = 'rgba(250,252,255,.88)'; for (let i = 0; i < 14; i++) { zufallsSaat(i * 7 + Math.round(x)); c.beginPath(); c.ellipse(x + w * rnd(), y + h * rnd(), 6 + rnd() * w * 0.25, 4 + rnd() * h * 0.2, 0, 0, 7); c.fill(); } c.fillStyle = 'rgba(255,255,255,.55)'; c.fillRect(x, y, w, h); }
+  if (S === 'winter' && !WELT.ohneSchnee) { c.fillStyle = 'rgba(250,252,255,.88)';   // B-044: in der Schicht keine weiße Schneefläche auf den Dächern
+    for (let i = 0; i < 14; i++) { zufallsSaat(i * 7 + Math.round(x)); c.beginPath(); c.ellipse(x + w * rnd(), y + h * rnd(), 6 + rnd() * w * 0.25, 4 + rnd() * h * 0.2, 0, 0, 7); c.fill(); } c.fillStyle = 'rgba(255,255,255,.55)'; c.fillRect(x, y, w, h); }
   c.restore();
 }
 function rr(c, x, y, w, h, r) { c.beginPath(); c.moveTo(x + r, y); c.arcTo(x + w, y, x + w, y + h, r); c.arcTo(x + w, y + h, x, y + h, r); c.arcTo(x, y + h, x, y, r); c.arcTo(x, y, x + w, y, r); c.closePath(); }

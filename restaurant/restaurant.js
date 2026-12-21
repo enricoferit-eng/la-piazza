@@ -1,6 +1,6 @@
 'use strict';
 // =====================================================================================================
-//  DIE EINSTELLUNGEN DES RESTAURANTS – La Piazza · Café Schwarzes Kloster · Raclette Bubbles Freiburg
+//  DIE EINSTELLUNGEN DES RESTAURANTS – La Piazza · Café Sonnenschein · Raclette-Bubbles im Garten
 //  Spielinhalte (Karte, Gäste, Löhne, Laden …) stehen in restaurant/spiel/. Die Karten in restaurant/bereiche/
 //  (gebaut aus dem Grundriss mit: python3 tools/karten-bauen.py).
 // =====================================================================================================
@@ -29,16 +29,16 @@ const RESTAURANT = {
   maskottchenBild: 'assets/piazza/fig/nonna.webp',
   geschichte: [
     'Ciao! Ich bin Nonna Pia. Schön, dass du da bist!',
-    'Hier arbeitest du im La Piazza, im Café Schwarzes Kloster und im Garten dazwischen.',
+    'Hier arbeitest du im La Piazza, im Café Sonnenschein und im Garten dazwischen.',
     'Du kannst Koch sein, Kellner oder Chef. Ich zeige dir an deinem ersten Tag alles.',
   ],
 
   // Betriebe (Bereiche) mit Öffnungszeiten im Spiel (Konzept Abschnitt 3) und ab welcher Karrierestufe sie frei sind
   bereiche: [
-    { id: 'cafe', name: 'Café Schwarzes Kloster', karten: ['cafe', 'nebenraum', 'durchgang_neben'], offen: [[9, 0, 18, 0]], frei: 3, kueche: 'cafe' },
+    { id: 'cafe', name: 'Café Sonnenschein', karten: ['cafe', 'nebenraum', 'durchgang_neben'], offen: [[9, 0, 18, 0]], frei: 3, kueche: 'cafe' },
     { id: 'piazza', name: 'La Piazza', karten: ['piazza'], offen: [[11, 30, 14, 30], [17, 30, 22, 30]], frei: 1, kueche: 'og' },
     { id: 'garten', name: 'Garten', saisonal: true, frei: 2,
-      winter: { name: 'Raclette Bubbles Freiburg', karte: 'garten_winter', offen: [[17, 0, 23, 0]], kueche: 'raclette' },
+      winter: { name: 'Raclette-Bubbles im Garten', karte: 'garten_winter', offen: [[17, 0, 23, 0]], kueche: 'raclette' },
       sommer: { name: 'La Piazza Sommergarten', karte: 'garten_sommer', offen: [[11, 30, 22, 30]], kueche: 'og' } },
   ],
   // Jahreszeiten: Winter Nov–Feb (Bubbles), Sommer Mai–Sep (Sommergarten), dazwischen ist der Garten zu.
